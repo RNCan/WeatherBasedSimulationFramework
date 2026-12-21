@@ -11,14 +11,15 @@
 //*****************************************************************************
 // 2026-09-06	Rémi Saint-Amant    Creation 
 //*****************************************************************************
-#include "GypsyMothEggHatchEquations.h"
 
+
+#include "Basic/DoubleSineNDD.h"
 #include "ModelBase/DevRateEquation.h"
 #include "ModelBase/SurvivalEquation.h"
 #include "ModelBase/ModelDistribution.h"
+#include "GypsyMothEggHatchEquations.h"
 
-
-double double_sine_degree_days(double tmin_today, double tmax_today, double tmin_next, double t_lower, double t_upper);
+//double double_sine_degree_days(double tmin_today, double tmax_today, double tmin_next, double t_lower, double t_upper);
 
 
 using namespace WBSF;
@@ -154,7 +155,7 @@ namespace WBSF
 			if (TRef >= begin && TRef <= end)
 			{
 				const CWeatherDay& wday = weather.GetDay(TRef);
-				double NDD1 = double_sine_degree_days(wday[H_TMIN], wday[H_TMAX], wday.GetNextI< CWeatherDay>()[H_TMIN], m_EOD[Τᴴ¹], m_EOD[Τᴴ²]);
+				double NDD1 = double_sine_negative_degree_days(wday[H_TMIN], wday[H_TMAX], wday.GetNextI< CWeatherDay>()[H_TMIN], m_EOD[Τᴴ¹], m_EOD[Τᴴ²]);
 				NCDD[0] += NDD1;
 
 				//########################################################

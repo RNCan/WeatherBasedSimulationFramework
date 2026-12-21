@@ -243,7 +243,6 @@ copy "$(OutDir)$(TargetName)$(TargetExt)" "..\..\bin\Release$(Platform)\Models\$
     </ProjectReference>
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="DoubleSineNDD.cpp" />
     <ClCompile Include="GypsyMothEggHatch.cpp" />
     <ClCompile Include="GypsyMothEggHatchEquations.cpp" />
     <ClCompile Include="GypsyMothEggHatchModel.cpp" />

@@ -16,9 +16,6 @@
     <ClCompile Include="GypsyMothEggHatchModel.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="DoubleSineNDD.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="GypsyMothEggHatch.h">

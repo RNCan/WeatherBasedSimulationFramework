@@ -356,7 +356,7 @@ namespace WBSF
 
 							if (obs_y > -999)
 							{
-								stat.Add(obs_y, sim_y);
+								stat.Add(sim_y, obs_y);
 
 								//m_SAResult[i].m_obs[1]!=0 && 
 								if (obs_y >= 5.0 && obs_y <= 95.0)
@@ -382,7 +382,7 @@ namespace WBSF
 
 
 
-									stat.Add(obs_x, sim_x);
+									stat.Add(sim_x, obs_x);
 								}
 							}
 						}
