@@ -47,7 +47,7 @@ namespace WBSF
 
 			for (CTRef TRef = peakDay - int(3 * sigma); TRef <= peakDay + int(3 * sigma) && nbCreated < nbObjects; TRef++)
 			{
-				cumulCreated += sigma > 0 ? nbObjects / (sigma*pow((2 * PI), 0.5)) * exp(-0.5*Square((TRef - peakDay) / sigma)) : nbObjects;
+				cumulCreated += sigma > 0 ? nbObjects / (sigma * pow((2 * PI), 0.5)) * exp(-0.5 * Square((TRef - peakDay) / sigma)) : nbObjects;
 
 				size_t nbObjectToCreate = size_t(max(0, Round<int>(cumulCreated - nbCreated)));
 				for (size_t i = 0; i < nbObjectToCreate; i++)
@@ -346,7 +346,7 @@ namespace WBSF
 		if (msg)
 		{
 			msg += Load(file);
-			if(!msg)
+			if (!msg)
 				msg.ajoute("Problem reading result file " + filePath);
 
 			file.close();
@@ -670,7 +670,7 @@ namespace WBSF
 		}
 	}
 
-	double CModelStatVector::GetSimDOY(size_t s, int year, double obs)const
+	double CModelStatVector::GetSimDOY(size_t s, int year, double obs, bool bfromBegenning)const
 	{
 		double DOY = -999;
 
@@ -684,10 +684,10 @@ namespace WBSF
 				p = CTPeriod(year, FIRST_MONTH, FIRST_DAY, year, LAST_MONTH, LAST_DAY);
 
 			long index = GetFirstIndex(s, ">=", obs, 1, p);
-			if (index >= 1)
+			if (index >= 0)
 			{
-				double obsX1 = GetFirstTRef().GetJDay() + index;
-				double obsX2 = GetFirstTRef().GetJDay() + index + 1;
+				double obsX1 = bfromBegenning? index:(m_firstTRef + index).GetJDay();
+				double obsX2 = bfromBegenning? index + 1:(m_firstTRef + index + 1).GetJDay();
 
 				double obsY1 = at(index)[s];
 				double obsY2 = at(index + 1)[s];

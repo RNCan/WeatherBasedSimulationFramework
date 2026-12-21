@@ -163,7 +163,7 @@ namespace WBSF
 		CTPeriod GetTPeriod(size_t v, const std::string& op, double threshold = 0, int nbDayBefore = 1, int nbDayAfter = 1, const CTPeriod& p = CTPeriod())const{ return CTPeriod(GetFirstTRef(v, op, threshold, nbDayBefore, p), GetLastTRef(v, op, threshold, nbDayAfter, p)); }
 		
 		CStatistic GetStat(size_t v, const CTPeriod& period = CTPeriod())const;
-		double GetSimDOY(size_t v, int year, double obs)const;
+		double GetSimDOY(size_t v, int year, double obs, bool bfromBegenning)const;
 
 
 		CTRef GetFirstTRef()const{ return m_firstTRef; }

@@ -33,7 +33,7 @@ namespace WBSF
 	//T_TRIANGULAR, T_SINUS_MEAN, 
 	enum TTreatment { T_NOT_INIT = -1, T_CONSTANT, T_TRANSFER, T_SQUARE, T_SINUS, T_FLUCTUATING, NB_TMP_TYPE };
 	enum TStageEnd { SE_ALIVE, SE_DEAD, SE_CENSORED, SE_CASUALTIES, NB_STAGE_END_STATUS };//SE_SENESCENCE,
-
+	enum TCumulative { C_NON_CUMULATIVE, C_BY_STAGE, C_BY_TIME, NB_CUMULATIVE_TYPE};//C_BY_TIME = under the curve
 
 	enum TInputTemporal { IT_NOT_INIT = -1, IT_TIME_SERIES, IT_INDIVIDUAL, IT_MEAN, NB_INPUT_TEMPORAL };
 
@@ -509,6 +509,16 @@ namespace WBSF
 			return variables;
 		}
 
+		bool PrepareForAnotherLoop(const CSAControl& ctrl)
+		{
+			CSAControl cur_ctrl = ctrl;
+
+			double factor = exp(size()/double(m_last_stage - m_first_stage + 1));
+			cur_ctrl.m_EPS *= factor;
+			return m_c.PrepareForAnotherLoop(cur_ctrl);
+		}
+
+
 		size_t m_first_stage;
 		size_t m_last_stage;
 
@@ -563,6 +573,8 @@ namespace WBSF
 		std::string m_treatment;
 		double m_temperature;
 		CModelStatVector m_output;
+		std::vector<CStatistic> m_stats;
+		std::vector<CStatistic> m_statsDOY;
 	};
 
 	class CSimulatedInsects : public std::vector<COneSimulatedTreatment>
@@ -570,7 +582,7 @@ namespace WBSF
 	public:
 
 
-		std::vector<double> get_stage_table(size_t i, CTRef TRef)
+		const std::vector<double>& get_stage_table(size_t i, CTRef TRef)
 		{
 			if (TRef < at(i).m_output.GetTPeriod().Begin())
 				return m_before_begin;
@@ -600,10 +612,10 @@ namespace WBSF
 		CTRef m_TRef;
 		std::vector<double> m_n;
 		std::vector<double> m_cumul;
+		double m_sum;
 
 
-
-		size_t m_treatments_to_sim_index;
+		//size_t m_treatments_to_sim_index;
 	};
 
 	class CStagesTableRows : public std::vector<CStagesTableRow>
@@ -611,6 +623,11 @@ namespace WBSF
 	public:
 
 		std::vector < CStatistic> m_stats;
+		
+		std::vector < CStatistic> m_stats_by_time;
+		std::vector < CStatistic> m_statsDOY_by_time;
+		std::vector < std::vector < double >> m_cumul_by_time;
+		size_t m_treatments_to_sim_index;
 	};
 
 	typedef std::map<std::string, std::map<std::string, CStagesTableRows>>  CCStagesTableDataBase;
@@ -644,10 +661,12 @@ namespace WBSF
 		std::vector<std::pair<std::string, size_t>> m_stage_columns;
 		std::vector<size_t> m_input_pos;
 		std::set<std::string> m_treatments;
-
+		CStatistic m_treatment_stats;
 
 		//std::vector<size_t> m_treatments_to_sim_index;
 		bool m_bDOY;
+
+		
 	};
 
 
@@ -670,7 +689,7 @@ namespace WBSF
 			FIT_TYPE = CExecutable::NB_MEMBERS, DEV_RATE_EQUATIONS, SURVIVAL_EQUATIONS, FECUNDITY_EQUATIONS, STAGE_TABLE_EQUATIONS, EQ_OPTIONS, INPUT_FILE_NAME, TOBS_FILE_NAME,
 			OUTPUT_FILE_NAME, CONTROL, COUNSTRAIN_T_LO, T_LO_VALUES, COUNSTRAIN_T_HI, T_HI_VALUES,
 			FIXE_F0, F0_VALUE, FIXE_T0, T0_VALUE, LIMIT_MAX_RATE, LIMIT_MAX_RATE_P, AVOID_NULL_RATE_IN_TOBS, USE_OUTPUT_AS_INPUT, OUTPUT_AS_INTPUT_FILENAME,
-			SHOW_TRACE, USE_DEAD, USE_CENCORED, USE_CASUALTIES, ADULT_NAME, SA_PRESET, OPTIM_METHOD,
+			SHOW_TRACE, USE_DEAD, USE_CENCORED, USE_CASUALTIES, ADULT_NAME, SA_PRESET, OPTIM_METHOD, STAGE_TABLE_N, CUMULATIVE_TYPE,
 			NB_MEMBERS, NB_MEMBERS_EX = NB_MEMBERS - CExecutable::NB_MEMBERS
 		};
 
@@ -711,6 +730,10 @@ namespace WBSF
 		bool m_bConstrainThi;
 		std::array<double, 2> m_Thi;
 		std::string m_adult_name;
+		size_t m_stage_table_N;
+		
+		
+		
 
 
 
@@ -725,6 +748,7 @@ namespace WBSF
 
 		size_t m_SA_preset;
 		size_t m_optim_method;
+		TCumulative m_cumulative_type;
 		CSAControl m_SAOptions;
 
 
@@ -782,7 +806,7 @@ namespace WBSF
 
 		ERMsg InitialiseComputationVariable(std::string s, size_t e, const CSAParameterVector& parameters, CComputationVariableVector& computation, CCallback& callback);
 		
-		void WriteInfoEx(size_t loop, std::string variable, const CComputationVariableVector& computation, bool b_show_Header, bool b_show_stats, CCallback& callback);
+		void WriteInfoEx(std::string variable, const CComputationVariableVector& computation, bool b_show_Header, bool b_show_stats, CCallback& callback);
 
 		double Exprep(const double& RDUM);
 

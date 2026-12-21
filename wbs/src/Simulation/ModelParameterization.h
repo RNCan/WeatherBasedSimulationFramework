@@ -110,15 +110,15 @@ namespace WBSF
 
 		//feedBack method
 		void OnStartSimulation(CCallback& callback);
-		void OnStartLoop(int L, CCallback& callback);
-		void OnStartIteration(int L, int I, CCallback& callback);
-		void OnStartCycle(int L, int I, int C, CCallback& callback);
+		void OnStartLoop(size_t L, CCallback& callback);
+		void OnStartIteration(size_t L, size_t I, CCallback& callback);
+		void OnStartCycle(size_t L, size_t I, size_t C, CCallback& callback);
 
 		void OnEndSimulation(CCallback& callback);
-		void OnEndLoop(int L, CCallback& callback);
-		void OnEndIteration(int L, int I, CCallback& callback);
-		void OnEndCycle(int L, int I, int C, CCallback& callback);
-		void WriteInfo(int L, int I, int C, CCallback& callback);
+		void OnEndLoop(size_t L, CCallback& callback);
+		void OnEndIteration(size_t L, size_t I, CCallback& callback);
+		void OnEndCycle(size_t L, size_t I, size_t C, CCallback& callback);
+		void WriteInfo(size_t L, size_t I, size_t C, CCallback& callback);
 
 		//input
 

@@ -600,6 +600,7 @@
 #define IDC_FIT_EQ_STAGE_TABLE          1290
 #define IDC_FIT_EQ_DEV_RATE2            1290
 #define IDC_FIT_TB                      1291
+#define IDC_FIT_CUMULATIVE_TYPE         1291
 #define IDC_FIT_FIXE_TB                 1292
 #define IDC_FIT_TM                      1293
 #define IDC_FIT_FIXE_TM                 1294
@@ -619,6 +620,7 @@
 #define IDC_FIT_TO_FROM                 1304
 #define IDC_FIT_F0_FROM                 1305
 #define IDC_FIT_TB_TO                   1306
+#define IDC_FIT_STAGE_TABLE_N           1306
 #define IDC_FIT_TM_TO                   1307
 #define IDC_FIT_TO_TO                   1308
 #define IDC_FIT_F0_TO                   1309

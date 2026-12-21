@@ -52,6 +52,7 @@ namespace WBSF
 
 		CCFLComboBox	m_SACtrl;
 		CCFLComboBox	m_methodCtrl;
+		CCFLComboBox	m_cumulativeTypeCtrl;
 		CButton			m_fixeF0Ctrl;
 		CCFLEdit		m_F0Ctrl;
 		CButton			m_limitMaxRateCtrl;
@@ -62,6 +63,7 @@ namespace WBSF
 		CButton			m_ConstrainThiCtrl;
 		std::array < CCFLEdit, 2>m_ThiCtrl;
 		CCFLEdit		m_AdultNameCtrl;
+		CCFLEdit		m_StageTableNCtrl;
 
 		CButton			m_avoidNullRateInTobsCtrl;
 		

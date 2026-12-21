@@ -54,6 +54,11 @@ using namespace WBSF::DIMENSION;
 namespace WBSF
 {
 
+	double GetAdjusteR2(double R2, double n, double k)
+	{
+		return 1 - ((1 - R2) * (n - 1) / max(1.0, n - k - 1));
+	}
+
 	static bool b_ouput_file = true;
 
 
@@ -611,99 +616,13 @@ namespace WBSF
 
 
 
-	/*double Regniere2021DevRateMeanSDn(TDevRateEquation  e, const vector<double>& X, const CTemporalVector& T, const CObservation& O)
-	{
-		CStatistic stat_rate;
-		if (T.m_treatment_type == T_CONSTANT)
-		{
-
-			double rate = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[0]));//daily rate
-			if (!isfinite(rate) || isnan(rate))
-				return NAN;
-
-			stat_rate = rate;//mean daily rate
-		}
-		else if (T.m_treatment_type == T_TRANSFER)
-		{
-			double rateD1 = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[0]));//daily rate
-			double rateD2 = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[1]));//daily rate
-
-			if (!isfinite(rateD1) || isnan(rateD1) || !isfinite(rateD2) || isnan(rateD2))
-				return NAN;
-
-			double t1 = std::min(O.m_to, T.m_t_transfer);
-			double t2 = std::max(0.0, O.m_t - T.m_t_transfer);
-
-			ASSERT(t1 >= 0);
-
-			stat_rate = (t1 * rateD1 + t2 * rateD2) / (t1 + t2);
-
-		}
-		else if (T.m_treatment_type == T_SQUARE || T.m_treatment_type == T_TRIANGULAR ||
-			T.m_treatment_type == T_SINUS || T.m_treatment_type == T_SINUS_MEAN)//optimization at constant 24 hour cycle temperature (rate is always the same)
-		{
-
-			ASSERT(T.size() == 24);
-
-			for (size_t h = 0; h < 24; h++)
-			{
-				double rate = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[h]));//daily rate;
-				if (!isfinite(rate) || isnan(rate))
-					return NAN;
-
-				stat_rate += rate;//mean daily rate
-			}
-		}
-		else
-		{
-			ASSERT(T.m_treatment_type == T_FLUCTUATING);
-
-
-			//double t = O.m_t;//O.t();
-			double mean_time = O.m_t;
-			ASSERT(ceil(mean_time) < T.size());
-			for (size_t t = 0; t < mean_time; t++)
-			{
-				for (size_t h = 0; h < 24; h++)
-				{
-					double rate = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[t * 24 + h]));//daily rate for each hour
-					if (!isfinite(rate) || isnan(rate))
-						return NAN;
-
-					stat_rate += rate;//mean daily rate
-				}
-			}
-		}
-
-		double obs_time = O.at(I_MEAN_TIME);
-		double time_SD = O.at(I_TIME_SD);
-		double n = O.at(I_N);
-
-		if (time_SD <= 0)
-			time_SD = obs_time / 6.0;//an estimate of SD
-
-		//1E-20: avoid division by zero
-		double sim_time = 1.0 / max(1E-20, stat_rate[MEAN]);
-
-		//compute probability
-		boost::math::normal_distribution<double> Normal(0, time_SD / sqrt(n));//In c++, Normals need SD
-
-		ASSERT(isfinite(sim_time));
-		double p = pdf(Normal, obs_time - sim_time);
-
-		return log(max(DBL_MIN, p));
-	}
-	*/
 	void Regniere2021DevRateMeanSDn(TDevRateEquation  e, const vector<double>& X, const CTemporalVector& T, CxiVector& t_xi)
 	{
-		//CStatistic stat_rate;
 		if (T.m_treatment_type == T_CONSTANT)
 		{
 			double rateD = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[0]));//daily rate
 			assert(isfinite(rateD) && !isnan(rateD));
 
-
-			//stat_rate = rate;//mean daily rate
 			for (auto& xi : t_xi)
 			{
 				xi.first[1] = 1;
@@ -718,19 +637,11 @@ namespace WBSF
 			assert(isfinite(rateD1) && !isnan(rateD1));
 			assert(isfinite(rateD2) && !isnan(rateD2));
 
-			//double t1 = std::min(O.m_to, T.m_t_transfer);
-			//double t2 = std::max(0.0, O.m_t - T.m_t_transfer);
-
-			//ASSERT(t1 >= 0);
-
-			//stat_rate = (t1 * rateD1 + t2 * rateD2) / (t1 + t2);
-
 			for (auto& xi : t_xi)
 			{
 				double t1 = std::min(xi.to, T.m_t_transfer);
 				double t2 = std::max(0.0, xi.second[0] - T.m_t_transfer);
 
-				//stat_rate = (t1 * rateD1 + t2 * rateD2) / (t1 + t2);
 				xi.first[1] = 1;
 				xi.second[1] = (t1 * rateD1 + t2 * rateD2) / (t1 + t2);
 			}
@@ -741,14 +652,6 @@ namespace WBSF
 			//optimization at constant 24 hour cycle temperature (rate is always the same)
 			ASSERT(T.size() == 24);
 
-			//for (size_t h = 0; h < 24; h++)
-			//{
-			//	double rate = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[h]));//daily rate;
-			//	if (!isfinite(rate) || isnan(rate))
-			//		return NAN;
-
-			//	stat_rate += rate;//mean daily rate
-			//}
 			double mean_rateD = 0;
 			for (size_t h = 0; h < 24; h++)
 			{
@@ -768,21 +671,6 @@ namespace WBSF
 		{
 			ASSERT(T.m_treatment_type == T_FLUCTUATING);
 
-
-			//double t = O.m_t;//O.t();
-			//double mean_time = O.m_t;
-			//ASSERT(ceil(mean_time) < T.size());
-			//for (size_t t = 0; t < mean_time; t++)
-			//{
-			//	for (size_t h = 0; h < 24; h++)
-			//	{
-			//		double rate = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[t * 24 + h]));//daily rate for each hour
-			//		if (!isfinite(rate) || isnan(rate))
-			//			return NAN;
-
-			//		stat_rate += rate;//mean daily rate
-			//	}
-			//}
 			ASSERT(t_xi.t_min == 0);
 			ASSERT(t_xi.t_min <= t_xi.t_max);
 			ASSERT(T.size() >= ceil(t_xi.t_max));
@@ -815,33 +703,11 @@ namespace WBSF
 		}
 
 
-		//convert rate in time
+		//convert rate into time
 		for (auto& xi : t_xi)
 		{
 			xi.second[1] = min(1000.0, 1.0 / xi.second[1]);
 		}
-
-
-		//double sim_time = 1.0 / max(1E-20, stat_rate[MEAN]);
-
-
-		//double obs_time = O.at(I_MEAN_TIME);
-		//double time_SD = O.at(I_TIME_SD);
-		//double n = O.at(I_N);
-
-		//if (time_SD <= 0)
-		//	time_SD = obs_time / 6.0;//an estimate of SD
-
-		////1E-20: avoid division by zero
-		//double sim_time = 1.0 / max(1E-20, stat_rate[MEAN]);
-
-		////compute probability 
-		//boost::math::normal_distribution<double> Normal(0, time_SD / sqrt(n));//In c++, Normals need SD
-
-		//ASSERT(isfinite(sim_time));
-		//double p = pdf(Normal, obs_time - sim_time);
-
-		//return log(max(DBL_MIN, p));
 	}
 
 	double Regniere2021Survival(TSurvivalEquation e, const vector<double>& X, const CTemporalVector& T, const CObservation& O)
@@ -862,137 +728,12 @@ namespace WBSF
 		return log(p);
 	}
 
-	//to : pre-oviposition period
-	//double Regniere2021FecundityTimeSeries(TDevRateEquation  e, const vector<double>& X, const vector<double>& T, double tiˉ¹, double ti, double brood_obs, double qBrood)
-	//{
-	//	ASSERT(tiˉ¹ < ti);
-
-	//	double to = 0;// X[X.size() - 3];
-	//	//Get Fo and sigma from input parameters X
-	//	double Fo = X[X.size() - 2];
-	//	double sigma_f = X[X.size() - 1];
-
-	//	//create relative fecundity unbiased log-normal distribution
-	//	boost::math::lognormal_distribution<double> LogNormal(log(Fo) - 0.5 * Square(sigma_f), sigma_f);
-
-	//	//compute individual fecundity (Fi) from Fo and female quartile
-	//	double Fi = quantile(LogNormal, min(0.99999, qBrood));
-
-
-	//	double Ft = Fi;//remaining fecundity at day t
-	//	double Ftˉ¹ = Fi;//remaining fecundity at day t-1
-	//	if (T.size() == 1)//optimization at constant temperature (rate is always the same)
-	//	{
-	//		//compute lambda from equations parameters and fixed temperature
-	//		double lambda = max(0.0, CDevRateEquation::GetRate(e, X, T[0]));//remaining eggs
-	//		if (!isfinite(lambda) || isnan(lambda))
-	//			return NAN;
-
-	//		//compute remaining fecundity
-	//		if (ti - to >= 0)
-	//			Ft = Fi * exp(-lambda * (ti - to));
-	//		if (tiˉ¹ - to >= 0)
-	//			Ftˉ¹ = Fi * exp(-lambda * (tiˉ¹ - to));
-	//	}
-	//	else if (T.size() == 24)//optimization at constant 24 hour cycle temperature (rate is always the same)
-	//	{
-	//		//xi = integral (hourly summation) of all hourly rate at hourly temperature at day ti
-	//		//xiˉ¹ = integral (hourly summation) of all hourly rate at hourly temperature at day ti-1
-
-	//		//double Ft = sigma * exp(-lambda * ((ti - t0-2) * 24));
-	//		//double Ftˉ¹ = sigma * exp(-lambda * ((ti - 1 - t0) * 24));
-	//		//double Fi[24] = { 0 };
-	//		//double lambda[24] = { 0 };
-	//		//for (size_t h = 0; h < 24; h++)
-	//		//{
-	//		//	lambda[h] = max(0.0, CDevRateEquation::GetRate(e, computation.m_P.m_X, T[h])) / 24.0;//hourly rate;
-
-	//		//	if (!isfinite(lambda[h]) || isnan(lambda[h]))
-	//		//		return NAN;
-
-	//		//	//Fi[h] = brood_obs / (exp(-lambda[h] * (tiˉ¹ - to)) - exp(-lambda[h] * (ti - to)));
-
-
-	//		//}
-
-
-	//		//Ft = brood_obs;
-	//		//Ftˉ¹ = brood_obs;
-	//		//for (size_t t = to; t < ti; t++)
-	//		//{
-	//		//	for (size_t h = 0; h < 24; h++)
-	//		//	{
-	//		//		Ft += Ft * lambda[h];
-
-	//		//		if (t < (ti - 1))
-	//		//			Ftˉ¹ -= Ft * lambda[h];
-	//		//	}
-	//		//}
-	//		assert(false);//a vérifier
-
-	//	}
-	//	else
-	//	{
-	//		assert(false);//a vérifier
-
-	//		//Ft = brood_obs;
-	//		//Ftˉ¹ = brood_obs;
-
-	//		//for (size_t t = to; t < ti; t++)
-	//		//{
-	//		//	for (size_t h = 0; h < 24; h++)
-	//		//	{
-	//		//		ASSERT(t * 24 + h < T.size());
-	//		//		double lambda = max(0.0, CDevRateEquation::GetRate(e, computation.m_P.m_X, T[t * 24 + h]));//hourly remaining eggs
-	//		//		if (!isfinite(lambda) || isnan(lambda))
-	//		//			return NAN;
-
-	//		//		Ft -= Ft * lambda;
-
-	//		//		if (t < (ti - 1))
-	//		//			Ftˉ¹ -= Ft * lambda;
-	//		//	}
-	//		//}
-	//	}
-
-
-	//	//create Poisson distribution from expected values
-	//	double expected = max(1e-5, Ftˉ¹ - Ft);
-
-	//	boost::math::poisson_distribution<double> Poisson(expected);
-
-	//	//compute probability to get observed brood
-	//	double p = max(1e-100, boost::math::pdf(Poisson, brood_obs));
-
-	//	//boost::math::poisson_distribution<double> Poisson(max(0.0001, brood_obs));
-	//	//double expected = Ftˉ¹ - Ft;
-	//	//double p = max(1e-20, boost::math::pdf(Poisson, expected));
-
-
-	//	return log(p);
-	//}
 
 
 	bool Regniere2021FecundityTimeSeries(TDevRateEquation  e, const vector<double>& X, const CTemporalVector& T, CxiVector& f_xi)
 	{
-		//	ASSERT(tiˉ¹ < ti);
-
 		double to = X[X.size() - 3];
 
-		//if (T.size() == 1)//optimization at constant temperature (rate is always the same)
-		//{
-		//	//compute lambda from equations parameters and fixed temperature
-		//	double lambda = max(0.0, CDevRateEquation::GetRate(e, X, T[0]));//remaining eggs
-		//	if (!isfinite(lambda) || isnan(lambda))
-		//		return NAN;
-
-		//	//compute remaining fecundity
-		//	if (ti - to >= 0)
-		//		Ft = Fi * exp(-lambda * (ti - to));
-		//	if (tiˉ¹ - to >= 0)
-		//		Ftˉ¹ = Fi * exp(-lambda * (tiˉ¹ - to));
-		//}
-		//else
 		if (T.m_treatment_type == T_CONSTANT)
 		{
 			double lambda = max(LOWER_RATE_THRESHOLD, CDevRateEquation::GetRate(e, X, T[0]));//remaining eggs
@@ -1004,13 +745,8 @@ namespace WBSF
 
 			for (auto& xi : f_xi)
 			{
-				//xi.first[1] = xi.first[0] * rateD;
-				//xi.second[1] = xi.second[0] * rateD;
-
 				//compute remaining fecundity
-				//if (xi.first[0] - to >= 0)
 				xi.first[1] = /*Fi *   */min(1.0, exp(-lambda * (xi.first[0] - to)));
-				//if (xi.second[0] - to >= 0)
 				xi.second[1] = /*Fi *  */min(1.0, exp(-lambda * (xi.second[0] - to)));
 			}
 
@@ -1242,10 +978,10 @@ namespace WBSF
 
 	}
 
+
+
 	//**********************************************************************************************
 	//CTobsSeries
-
-
 
 	CTobsSeries::CTobsSeries()
 	{
@@ -2243,10 +1979,11 @@ namespace WBSF
 					if (!have_var(I_STAGE_END_STATUS))
 					{
 						if (have_var(I_STAGE_END))
-							O.m_stage_end_status = O.m_stage_at_end != "NA";
+							O.m_stage_end_status = (O.m_stage_at_end != "NA") ? ((O.m_stage_at_end != O.m_variable) ? SE_ALIVE : SE_CENSORED) : SE_DEAD;
 						else
 							O.m_stage_end_status = SE_ALIVE;
-						//O[I_STAGE_END_STATUS] = O.m_stage_end_status;
+
+						O.m_bStillAlive = O.m_stage_at_end == O.m_variable;
 					}
 
 					if (!have_var(I_OBS_INT))
@@ -3292,7 +3029,7 @@ namespace WBSF
 	//CInsectParameterization
 	const char* CInsectParameterization::DATA_DESCRIPTOR = "InsectParameterizationData";
 	const char* CInsectParameterization::XML_FLAG = "InsectParameterization";
-	const char* CInsectParameterization::MEMBERS_NAME[NB_MEMBERS_EX] = { "FitType", "DevRateEquations", "SurvivalEquations", "FecundityEquations", "StageTableEquations","EquationsOptions", "InputFileName", "TobsFileName", "OutputFileName", "Control", "Counstrain_Tlo","Tlo_Values","Counstrain_Thi","ThiValues", "Fixe_F0", "F0_Value", "Fixe_T0", "T0_Value", "LimitMaxRate", "LimitMaxRateP", "AvoidNullRateInTobs", "UseOutputAsInput", "OutputAsIntputFileName", "ShowTrace" , "UseDead", "UseCencored", "UseCasualties", "AdultName", "SAPreset", "OptimMethod" };
+	const char* CInsectParameterization::MEMBERS_NAME[NB_MEMBERS_EX] = { "FitType", "DevRateEquations", "SurvivalEquations", "FecundityEquations", "StageTableEquations","EquationsOptions", "InputFileName", "TobsFileName", "OutputFileName", "Control", "Counstrain_Tlo","Tlo_Values","Counstrain_Thi","ThiValues", "Fixe_F0", "F0_Value", "Fixe_T0", "T0_Value", "LimitMaxRate", "LimitMaxRateP", "AvoidNullRateInTobs", "UseOutputAsInput", "OutputAsIntputFileName", "ShowTrace" , "UseDead", "UseCencored", "UseCasualties", "AdultName", "SAPreset", "OptimMethod", "StageTableN", "CumulativeType" };
 	const char* CInsectParameterization::TYPE_NAME[CInsectParameterization::NB_FIT_TYPE] = { "Development time","Survival", "Oviposition", "Stages table" };
 
 
@@ -3335,6 +3072,8 @@ namespace WBSF
 		m_bConstrainThi = false;
 		m_Thi = { 35,45 };
 		m_adult_name = "Adult|Male|Female";
+		m_stage_table_N = 100;
+
 
 		m_bFixeF0 = false;
 		m_F0 = 100;
@@ -3357,6 +3096,7 @@ namespace WBSF
 		//Warning: parameters for Mean+SD+n need more accuracy than the individual one.
 		m_SA_preset = SA_HI_SLOW;
 		m_optim_method = OM_MLL;
+		m_cumulative_type = C_BY_STAGE;
 
 		m_SAOptions = GetDefaultSAOptions((TSAOption)m_SA_preset);
 
@@ -3388,6 +3128,8 @@ namespace WBSF
 			m_bConstrainThi = in.m_bConstrainThi;
 			m_Thi = in.m_Thi;
 			m_adult_name = in.m_adult_name;
+			m_stage_table_N = in.m_stage_table_N;
+			m_cumulative_type = in.m_cumulative_type;
 
 
 
@@ -3447,6 +3189,10 @@ namespace WBSF
 		if (m_bConstrainThi != in.m_bConstrainThi)bEqual = false;
 		if (m_Thi != in.m_Thi)bEqual = false;
 		if (m_adult_name != in.m_adult_name)bEqual = false;
+		if (m_stage_table_N != in.m_stage_table_N)bEqual = false;
+		if (m_cumulative_type != in.m_cumulative_type)bEqual = false;
+
+
 
 
 
@@ -3697,12 +3443,9 @@ namespace WBSF
 
 		string inputFilePath = fileManager.Input().GetFilePath(m_inputFileName);
 		//Load observations file
-		//CCStagesTableData* pData = &m_stages_table;
-
-
-
-
 		msg = m_stages_table.load(inputFilePath);
+		if (!msg)
+			return msg;
 
 		callback.PushTask("Search optimum for " + to_string(TYPE_NAME[m_fitType]) + ": " + to_string(m_eqStageTable.count()) + " equations  ", m_eqStageTable.count());
 
@@ -3738,8 +3481,6 @@ namespace WBSF
 
 				p.m_first_stage = 0;
 				p.m_last_stage = p.size() - 1;
-				//p.m_last_stage = 0; //take only the first stage for initialization
-
 
 				size_t n_combinations = get_Gauss(p.size());
 				callback.PushTask("Search optimum for " + e_name + " ( " + to_string(p.size()) + " variables = " + to_string(n_combinations) + " combinations)", n_combinations);
@@ -3747,32 +3488,43 @@ namespace WBSF
 				if (m_bShowTrace)
 				{
 					for (size_t s = 0; s < p.size(); s++)
-						WriteInfoEx(0, p[s].m_variable, p[s].m_computation, true, true, callback);
+						WriteInfoEx(p[s].m_variable, p[s].m_computation, true, true, callback);
 				}
 
 
 				for (size_t c = 0; c < n_combinations && msg; c++)
 				{
-					//size_t c = n_combinations - 1;
 					p.m_first_stage = get_first_stage(c, p.size());
 					p.m_last_stage = get_last_stage(c, p.size());
-					//p.m_c.m_T = m_SA_ctrl.m_T;//reset T to the original
-					p.m_c.Initialize(m_SA_ctrl.m_T, m_SA_ctrl.m_NEPS, m_SA_ctrl.GetVMiss());
 
+					//compute mean of T
+					CStatistic T;
+					for (size_t s = p.m_first_stage; s <= p.m_last_stage; s++)
+						T += p[s].m_computation.m_T;
+
+					p.m_c.Initialize(T[MEAN], m_SA_ctrl.m_NEPS, m_SA_ctrl.GetVMiss());
 
 					//each time we change the number of stages, we have to 
 					//compute statistic for this new stage selections
 					GetFValueStageTable(p);
 					p.m_c.m_ = p.m_c.m_P;
 					p.m_c.m_opt = p.m_c.m_P;
-					p.m_c.m_FSTAR[0] = p.m_c.m_P.m_F;
-					
 
 					msg += OptimizeStageTable(p, callback);
 
 					//take the optimum of all stage for the next step
 					for (size_t s = 0; s < p.size(); s++)
+					{
 						p[s].m_computation.m_P = p[s].m_computation.m_opt;
+						
+					}
+
+					//boost T for the last run stage by 4. Why not!
+					for (size_t s = p.m_first_stage; s <= p.m_last_stage; s++)
+						//p[s].m_computation.m_T = m_SA_ctrl.m_T;//re-init with the original T
+						p[s].m_computation.m_T *= 50;
+
+
 
 					msg += callback.StepIt();
 				}
@@ -3781,7 +3533,7 @@ namespace WBSF
 				for (size_t s = 0; s < p.size(); s++)
 				{
 					callback.AddMessage(p[s].m_variable + ": " + CDevRateEquation::GetEquationName(CDevRateEquation::eq(p[s].m_equation)));
-					WriteInfoEx(NOT_INIT, p[s].m_variable, p[s].m_computation, false, true, callback);
+					WriteInfoEx(p[s].m_variable, p[s].m_computation, false, true, callback);
 
 					output.push_back(p[s]);
 				}
@@ -3835,10 +3587,15 @@ namespace WBSF
 
 						file << output[i].m_variable << "," << name << "," << P << ",\"" << R_eq << "\",\"" << R_math << "\",";
 
+
+						const CCComputationSet& opt = output[i].m_computation.m_opt;
+						const CStatisticXY& S = opt.m_S;
+						double adjustR2 = GetAdjusteR2(S[STAT_R²], S[NB_VALUE], opt.m_X.size());
+
 						if (bLogLikelyhoude)
-							file << output[i].m_computation.m_opt.m_n << "," << output[i].m_computation.m_opt.m_k << "," << output[i].m_computation.m_opt.m_MLL << "," << output[i].m_computation.m_opt.m_AICC;
+							file << opt.m_n << "," << opt.m_k << "," << opt.m_MLL << "," << opt.m_AICC;
 						else
-							file << output[i].m_computation.m_opt.m_S[NB_VALUE] << "," << output[i].m_computation.m_opt.m_X.size() << "," << output[i].m_computation.m_opt.m_S[RSS] << "," << output[i].m_computation.m_opt.m_S[TSS] << "," << output[i].m_computation.m_opt.m_S[STAT_R²];
+							file << S[NB_VALUE] << "," << opt.m_X.size() << "," << S[RSS] << "," << S[TSS] << "," << adjustR2;
 
 
 						file << endl;
@@ -4188,7 +3945,8 @@ namespace WBSF
 						callback.AddMessage(output[i].m_variable + ": " + CDevRateEquation::GetEquationName(CDevRateEquation::eq(output[i].m_equation)));
 
 
-					WriteInfoEx(NOT_INIT, output[i].m_variable, output[i].m_computation, false, true, callback);
+					bool bShowHead = output[i].m_computation.m_loop >= m_SA_ctrl.m_max_loop;
+					WriteInfoEx(output[i].m_variable, output[i].m_computation, bShowHead, true, callback);
 				}
 
 
@@ -4268,10 +4026,15 @@ namespace WBSF
 
 						file << output[i].m_variable << "," << name << "," << P << ",\"" << R_eq << "\",\"" << R_math << "\",";
 
+						const CCComputationSet& opt = output[i].m_computation.m_opt;
+						const CStatisticXY& S = opt.m_S;
+						double adjustR2 = GetAdjusteR2(S[STAT_R²], S[NB_VALUE], opt.m_X.size());
+
+
 						if (bLogLikelyhoude)
-							file << output[i].m_computation.m_opt.m_n << "," << output[i].m_computation.m_opt.m_k << "," << output[i].m_computation.m_opt.m_MLL << "," << output[i].m_computation.m_opt.m_AICC;
+							file << opt.m_n << "," << opt.m_k << "," << opt.m_MLL << "," << opt.m_AICC;
 						else
-							file << output[i].m_computation.m_opt.m_S[NB_VALUE] << "," << output[i].m_computation.m_opt.m_X.size() << "," << output[i].m_computation.m_opt.m_S[RSS] << "," << output[i].m_computation.m_opt.m_S[TSS] << "," << output[i].m_computation.m_opt.m_S[STAT_R²];
+							file << opt.m_S[NB_VALUE] << "," << opt.m_X.size() << "," << opt.m_S[RSS] << "," << opt.m_S[TSS] << "," << adjustR2;
 
 
 						file << endl;
@@ -4444,37 +4207,44 @@ namespace WBSF
 		//try with random (uniform and normally distributed) values 
 		std::vector<bool> bValid(p.size(), false);
 
-		for (size_t s = 0; s < p.size(); s++)
+		size_t x = 0;
+		static const size_t NB_TRY_I = 100000;
+
+		bool all_valid = std::all_of(bValid.begin(), bValid.end(), [](bool v) { return v; });
+		while (x < NB_TRY_I && !all_valid && msg)//try to find valid parameters
 		{
-
-			size_t x = 0;
-			static const size_t NB_TRY_I = 100000;
-
-			vector<double> rand_sd(p[s].m_computation.m_P.m_X.size(), 0.0);
-			while (x < NB_TRY_I && !bValid[s] && msg)//try to find valid parameters
+			for (size_t s = 0; s < p.size(); s++)
 			{
-				//  Generate XP, the trial value of X. 
-				// 1. try with initial value
-				// 2. try with param around initial value with a growing normal up to (-0.5, 0.5)
-				// 3. finally try with random value in variable range
-				for (size_t i = 0; i < p[s].m_computation.m_P.m_X.size(); i++)
+				if (!bValid[s])
 				{
-					bool bRand = x % (i + 1) == 0;
-					double rd = bRand ? RandNormal(0.0, 0.15 * double(x) / NB_TRY_I) : RandNormal(0.0, 0.25 * double(NB_TRY_I - x) / NB_TRY_I);
-					double ini = p[s].m_parameters[i].m_initialValue;
-					double ext = p[s].m_parameters[i].m_bounds.GetExtent();
-					double value = ini + ext * rd;
-					p[s].m_computation.m_P.m_X[i] = p[s].m_parameters[i].m_bounds.LimitTo(value);
-				}
+					vector<double> rand_sd(p[s].m_computation.m_P.m_X.size(), 0.0);
+					//  Generate XP, the trial value of X. 
+					// 1. try with initial value
+					// 2. try with param around initial value with a growing normal up to (-0.5, 0.5)
+					// 3. finally try with random value in variable range
+					for (size_t i = 0; i < p[s].m_computation.m_P.m_X.size(); i++)
+					{
+						bool bRand = x % (i + 1) == 0;
+						double rd = bRand ? RandNormal(0.0, 0.15 * double(x) / NB_TRY_I) : RandNormal(0.0, 0.25 * double(NB_TRY_I - x) / NB_TRY_I);
+						double ini = p[s].m_parameters[i].m_initialValue;
+						double ext = p[s].m_parameters[i].m_bounds.GetExtent();
+						double value = ini + ext * rd;
+						p[s].m_computation.m_P.m_X[i] = p[s].m_parameters[i].m_bounds.LimitTo(value);
+					}
 
-				bValid[s] = IsParamValid(p[s].m_variable, p[s].m_equation, p[s].m_computation.m_P.m_X) && IsRateValid(p[s].m_variable, p[s].m_equation, p[s].m_computation.m_P.m_X, NULL_RATE_THRESHOLD);
-				msg += callback.StepIt(0);
-				x++;
+					bool bParamValid = IsParamValid(p[s].m_variable, p[s].m_equation, p[s].m_computation.m_P.m_X);
+					bool bRatevalid = IsRateValid(p[s].m_variable, p[s].m_equation, p[s].m_computation.m_P.m_X, NULL_RATE_THRESHOLD);
+					bValid[s] = bParamValid && bRatevalid;
+					msg += callback.StepIt(0);
+					x++;
+				}
 			}
+
+			all_valid = std::all_of(bValid.begin(), bValid.end(), [](bool v) { return v; });
 		}
 
-		bool all_true = std::all_of(bValid.begin(), bValid.end(), [](bool v) { return v; });
-		if (all_true)
+		
+		if (all_valid)
 		{
 			GetFValueStageTable(p);
 		}
@@ -4500,7 +4270,7 @@ namespace WBSF
 		{
 			for (size_t s = 0; s < p.size(); s++)
 			{
-				assert(p[s].m_computation.m_P.m_F != m_SA_ctrl.GetVMiss());
+
 
 				p[s].m_computation.m_NFCNEV++;
 				p[s].m_computation.m_ = p[s].m_computation.m_P;
@@ -4510,6 +4280,8 @@ namespace WBSF
 			p.m_c.m_NFCNEV++;
 			p.m_c.m_ = p.m_c.m_P;
 			p.m_c.m_opt = p.m_c.m_P;
+
+			assert(p.m_c.m_P.m_F != m_SA_ctrl.GetVMiss());
 		}
 
 
@@ -4544,10 +4316,8 @@ namespace WBSF
 
 
 
-	void CInsectParameterization::WriteInfoEx(size_t loop, string variable, const CComputationVariableVector& computation, bool b_show_Header, bool b_show_stats, CCallback& callback)
+	void CInsectParameterization::WriteInfoEx(string variable, const CComputationVariableVector& computation, bool b_show_Header, bool b_show_stats, CCallback& callback)
 	{
-		assert(parameters.size() == computation.m_.m_X.size());
-
 		if (!variable.empty())
 		{
 			callback.AddMessage(variable);
@@ -4561,13 +4331,21 @@ namespace WBSF
 		double F = m_SA_ctrl.AdjustFValue(computation.m_opt.m_F);
 
 
-		if (F > -FLT_MAX)
-		{
-			if (b_show_Header)
-			{
-				line = FormatA("loop=%03d\tT=%12.8f\tF=%8.5lf", loop, computation.m_T, F);
 
-				//add Fstart
+
+		if (b_show_Header)
+		{
+			string str_F = (F > -FLT_MAX) ? FormatA("%8.5lf", F) : "NA";
+
+			line = FormatA("loop=%03d\tT=%12.8f\tF=", computation.m_loop, computation.m_T) + str_F;
+
+			//#if (F == -FLT_MAX)
+				//callback.AddMessage("No optimum find yet...");
+
+
+			//add Fstart
+			if (F > -FLT_MAX)
+			{
 				string Fstar = "\tF*=[";
 				if (computation.m_NFCNEV > 1)
 					Fstar += FormatA("%8.5lf", fabs(computation.m_.m_F - computation.m_opt.m_F));
@@ -4590,28 +4368,23 @@ namespace WBSF
 				Fstar += "]\n";
 				line += Fstar;
 			}
-
-			if (b_show_stats)
-			{
-
-				bool bLogLikelyhoude = m_SA_ctrl.m_statisticType == LIKELIHOOD;
-				if (bLogLikelyhoude)
-				{
-					line += FormatA("NbVal=%d\tAICc=%8.5lf\tmaxLL=%8.5lf", computation.m_opt.m_n, computation.m_opt.m_AICC, computation.m_opt.m_MLL);
-				}
-				else
-				{
-					line += FormatA("NbVal=%6.0lf\tBias=%8.5lf\tMAE=%8.5lf\tRMSE=%8.5lf\tCD=%8.5lf\tR²=%8.5lf", computation.m_opt.m_S[NB_VALUE], computation.m_opt.m_S[BIAS], computation.m_opt.m_S[MAE], computation.m_opt.m_S[RMSE], computation.m_opt.m_S[COEF_D], computation.m_opt.m_S[STAT_R²]);
-				}
-			}
-
-			callback.AddMessage(line);
-			line.clear();
 		}
-		else
+
+		if (b_show_stats)
 		{
-			callback.AddMessage("No optimum find yet...");
+			const CCComputationSet& opt = computation.m_opt;
+			const CStatisticXY& S = opt.m_S;
+			//				double adjustR2 = GetAdjusteR2(S[STAT_R²], S[NB_VALUE], opt.m_X.size());
+
+			bool bLogLikelyhoude = m_SA_ctrl.m_statisticType == LIKELIHOOD;
+			if (bLogLikelyhoude)
+				line += FormatA("NbVal=%d\tAICc=%8.5lf\tmaxLL=%8.5lf", opt.m_n, opt.m_AICC, opt.m_MLL);
+			else
+				line += FormatA("NbVal=%6.0lf\tBias=%8.5lf\tMAE=%8.5lf\tRMSE=%8.5lf\tCD=%8.5lf\tR²=%8.5lf", S[NB_VALUE], S[BIAS], S[MAE], S[RMSE], S[COEF_D], S[STAT_R²]);
 		}
+
+		callback.AddMessage(line);
+		line.clear();
 
 
 		bool bShowRange = !computation.m_P.m_Xstat.empty() && computation.m_P.m_Xstat[0][NB_VALUE] > 0;
@@ -4637,9 +4410,9 @@ namespace WBSF
 			//j++;
 		}
 
-		if(!line.empty())
+		if (!line.empty())
 			callback.AddMessage(line);
-		
+
 
 	}
 
@@ -4911,7 +4684,7 @@ namespace WBSF
 
 
 		if (m_bShowTrace)
-			WriteInfoEx(0, s, computation, true, true, callback);
+			WriteInfoEx(s, computation, true, true, callback);
 
 		m_SA_ctrl.m_NT1 = ceil(m_SA_ctrl.m_NT2 * parameters.size());
 		//  Initialize the random number generator RANMAR.
@@ -4922,47 +4695,28 @@ namespace WBSF
 		//  Start the main loop. Note that it terminates if :
 		//(i) the algorithm successfully optimizes the function 
 		//(ii) there are too many function evaluations (more than MAXEVL).
-		int L = 0;
-		do
+		//for (size_t L = 0; L < m_SA_ctrl.m_max_loop && msg; L++)
+		while (computation.m_loop < m_SA_ctrl.m_max_loop && !bQuit && msg)
 		{
-			L++;
+			size_t L = computation.m_loop;
+			size_t NT = (L < m_SA_ctrl.m_nbSkipLoop) ? 2 : m_SA_ctrl.m_NT2 * parameters.size();
+			size_t NS = (L < m_SA_ctrl.m_nbSkipLoop) ? 2 : m_SA_ctrl.m_NS;
 
-			long NUP = 0;
-			long NREJ = 0;
-			long NNEW = 0;
-			long NDOWN = 0;
-			//long LNOBDS = 0;
-
-			//randomize order of the parameters to not always begin with the same parameter
-			vector < vector<size_t>> H(m_SA_ctrl.m_NT1 * m_SA_ctrl.m_NS);
-			for (size_t j = 0; j < H.size(); j++)
-				H[j] = Shuffle(computation.m_.m_X.size());
-
-
-			int NT = L <= m_SA_ctrl.m_nbSkipLoop ? 2 : m_SA_ctrl.m_NT1;
-			for (int M = 0; M < NT && msg; M++)
+			for (size_t M = 0; M < NT && msg; M++)
 			{
 				vector<int> NACP;
 				NACP.insert(NACP.begin(), computation.m_.m_X.size(), 0);
 
-				int NS = L <= m_SA_ctrl.m_nbSkipLoop ? 2 : m_SA_ctrl.m_NS;
+
 				for (size_t j = 0; j < NS && msg; j++)
 				{
+					//randomize order of the parameters to not always begin with the same parameter
+					vector<size_t> H = Shuffle(computation.m_.m_X.size());
+
 					for (size_t hh = 0; hh < NACP.size() && msg; hh++)
 					{
-						size_t h = H[M * NS + j][hh];
-						//if (j % 2)
-							//h = NACP.size() - h - 1;//to avoid always evaluate h in the same order
+						size_t h = H[hh];
 
-						//  If too many function evaluations occur, terminate the algorithm.
-						if (computation.m_NFCNEV >= m_SA_ctrl.m_MAXEVL)
-						{
-							callback.AddMessage("Number of function evaluations (NFCNEV) is greater than the maximum number (MAXEVL).");
-							//msg.ajoute();
-							return msg;
-						}
-
-						//computation.m_P.m_X.resize(computation.m_X.size());
 						computation.m_P.m_X = computation.m_.m_X;
 						computation.m_P.m_S.Reset();
 						computation.m_P.m_F = m_SA_ctrl.GetVMiss();
@@ -4971,25 +4725,28 @@ namespace WBSF
 						double factorVM = 1;
 						bool bValid = false;
 						//do
-						while (!bValid)
+						while (!bValid && nb_not_valid < 100000)
 						{
 							nb_not_valid++;
-							if ((nb_not_valid % 20) == 0)
-								factorVM *= 0.9;//temporary decrease VM when too mush not valid
+							if ((nb_not_valid % 1000) == 0)
+								factorVM *= 0.95;//temporary decrease VM when too mush not valid
 
-							computation.m_P.m_X[h] = computation.m_.m_X[h] + (random.Ranmar() * 2.0 - 1.0) * computation[h].m_VM * factorVM;
+							computation.m_P.m_X[h] = computation.m_.m_X[h] + (random.Ranmar() * 2.0 - 1.0) * computation[h].m_VM*factorVM;
 							//  If XP is out of bounds, select a point in bounds for the trial.
 							if (computation[h].m_bounds.IsOutOfBound(computation.m_P.m_X[h]))
 								computation.m_P.m_X[h] = computation[h].m_bounds.GetLowerBound() + computation[h].m_bounds.GetExtent() * random.Ranmar();
 
-							bValid = IsParamValid(s, e, computation.m_P.m_X) && IsRateValid(s, e, computation.m_P.m_X, NULL_RATE_THRESHOLD);
+							bool bParamValid = IsParamValid(s, e, computation.m_P.m_X);
+							bool bRatevalid = IsRateValid(s, e, computation.m_P.m_X, NULL_RATE_THRESHOLD);
+							bValid = bParamValid && bRatevalid; 
 						}
 
 
 						//  Evaluate the function with the trial point XP and return as FP.
 						try
 						{
-							bValid = GetFValue(s, e, computation);
+							if (bValid)
+								bValid = GetFValue(s, e, computation);
 						}
 						catch (...)
 						{
@@ -5013,13 +4770,13 @@ namespace WBSF
 							computation.m_ = computation.m_P;
 
 							NACP[h]++;
-							NUP++;
+							//NUP++;
 
 							//  If greater than any other point, record as new optimum.
 							if (computation.m_P.m_F > computation.m_opt.m_F)
 							{
 								computation.m_opt = computation.m_P;
-								NNEW++;
+								//NNEW++;
 							}
 						}
 						//  If the point is lower, use the Metropolis criteria to decide on
@@ -5032,12 +4789,12 @@ namespace WBSF
 							{
 								computation.m_ = computation.m_P;
 								NACP[h]++;
-								NDOWN++;
+								//NDOWN++;
 							}
-							else
-							{
-								NREJ = NREJ + 1;
-							}
+							//else
+							//{
+							//	//NREJ = NREJ + 1;
+							//}
 						} //if
 
 						computation.m_NFCNEV++;
@@ -5070,12 +4827,17 @@ namespace WBSF
 			}//M
 
 			if (m_bShowTrace)
-				WriteInfoEx(L, s, computation, true, true, callback);
+				WriteInfoEx(s, computation, true, true, callback);
 
 			//  If termination criteria is not met, prepare for another loop.
-			bQuit = computation.PrepareForAnotherLoop(m_SA_ctrl, L);
+			bQuit = computation.PrepareForAnotherLoop(m_SA_ctrl);
 
-		} while (!bQuit && msg);
+		}
+
+		if (computation.m_loop >= m_SA_ctrl.m_max_loop)
+		{
+			callback.AddMessage("Number of loop is greater than the maximum number of loop (max_loop).");
+		}
 
 
 		return msg;
@@ -5196,7 +4958,66 @@ namespace WBSF
 		}
 		else if (m_fitType == F_STAGES_TABLE)
 		{
-			//assert(false);//todo
+			bool bExcludeThi = boost::iequals(var, m_adult_name);
+			if (m_bConstrainTlo || (m_bConstrainThi && !bExcludeThi))
+			{
+
+				CDevRateEquation::TDevRateEquation eq = CDevRateEquation::eq(e);
+
+				double Tobs_min = m_stages_table.m_treatment_stats[LOWEST];
+				double Tobs_max = m_stages_table.m_treatment_stats[HIGHEST];
+
+				double min_T = min(m_Tlo[0], Tobs_min);
+				double max_T = max(m_Thi[1], Tobs_max);
+
+
+				CStatistic stat_sim_Tmin;
+				CStatistic stat_sim_Tmax;
+				CStatistic stat_sim_Tobs;
+				CStatistic stat_sim;
+				for (double T = min_T; T <= max_T; T += 0.25)
+				{
+					double rate = CDevRateEquation::GetRate(eq, P, T);//daily rate
+
+					//avoid NAN in range of temperature
+					if (isnan(rate) || isinf(rate) || rate > 1e100)
+						return false;
+
+					stat_sim += max(0.0, rate);
+
+					if (T >= m_Tlo[0] && T <= m_Tlo[1])
+						stat_sim_Tmin += rate;
+
+					if (T >= m_Thi[0] && T <= m_Thi[1])
+						stat_sim_Tmax += rate;
+
+					if (T >= Tobs_min && T <= Tobs_max)
+						stat_sim_Tobs += rate;
+				}
+
+				if (m_bConstrainTlo)
+					bValid &= stat_sim_Tmin[LOWEST] <= null_rate_threshold && stat_sim_Tmin[HIGHEST] > null_rate_threshold;
+
+				if (m_bConstrainThi && !bExcludeThi)
+					bValid &= stat_sim_Tmax[LOWEST] <= null_rate_threshold && stat_sim_Tmax[HIGHEST] > null_rate_threshold;
+
+				/*if (m_bLimitMaxRate)
+				{
+					double K = m_LimitMaxRateP;
+					double max_rate_obs = m_devTime[var].m_stats_Rate[HIGHEST];
+					double max_rate_sim = stat_sim[HIGHEST];
+
+					double k = max_rate_sim / max_rate_obs;
+					bValid &= k <= K;
+				}
+
+
+				if (m_bAvoidNullRateInTobs)
+				{
+					double min_rate_sim = stat_sim_Tobs[LOWEST];
+					bValid &= min_rate_sim > null_rate_threshold;
+				}*/
+			}
 		}
 
 
@@ -5466,12 +5287,12 @@ namespace WBSF
 								double n = xi.n;
 
 								//compute probability 
-								boost::math::normal_distribution<double> Normal(0, time_SD / sqrt(n));//In c++, Normals need SD
+								boost::math::normal_distribution<double> Normal(0, time_SD / sqrt(n));
 								double p = pdf(Normal, obs_time - sim_time);
 								double LL = log(max(DBL_MIN, p));//LL seem to not have to be multiply by N!
 
 								log_likelyhoude += LL;
-								N_likelyhoude += n;//validate with Jacques
+								N_likelyhoude += n;
 							}
 							else
 							{
@@ -5681,14 +5502,21 @@ namespace WBSF
 	{
 		assert(m_fitType == F_STAGES_TABLE);
 
+		bool b_valid = true;
+		//CTM TM = CTM::HOURLY;
+		CTM TM = CTM::DAILY;
+		double hourly_factor = (TM == CTM::HOURLY) ? 24.0 : 1.0;
+		//double hourly_factor2 = (TM == CTM::HOURLY) ? 1.0 : 24.0;
+
 		//assert(IsParamValid(var, e, computation.m_P.m_X));
 		//assert(IsRateValid(var, e, computation.m_P.m_X, NULL_RATE_THRESHOLD));
 
-		//bool bLogLikelyhoude = m_SA_ctrl.m_statisticType == LIKELIHOOD;
-		//double log_likelyhoude = 0;
-		//size_t N_likelyhoude = 0;
+		bool bLogLikelyhoude = m_SA_ctrl.m_statisticType == LIKELIHOOD;
+		double log_likelyhoude = 0;
+		size_t N_likelyhoude = 0;
 		vector<CStatisticXYEx> stats_stage(p.size());
 		CStatisticXYEx stats;
+		vector<array<double, 2>> likelyhoude_stage(p.size());
 
 
 		CSimulatedInsects& m_I = m_I_threaded[omp_get_thread_num()];
@@ -5710,10 +5538,9 @@ namespace WBSF
 				m_I[t].m_treatment = m_stages_table.get_treatment(t);
 				m_I[t].m_temperature = stof(m_I[t].m_treatment);
 
-				m_I[t].resize(100);
+				m_I[t].resize(m_stage_table_N);
 				for (size_t i = 0; i < m_I[t].size(); i++)//for all insects
 				{
-
 					m_I[t][i].resize(m_stages_table.num_stages());
 
 					for (size_t s = 0; s < m_I[t][i].size() - 1; s++)//for all stages
@@ -5756,40 +5583,147 @@ namespace WBSF
 				assert(max_simul_time <= 5000.1);
 			}
 
-			//CTRef begin(0, 0, 0, 0, CTM::HOURLY);
-			//CTRef end = CTRef(0, 0, 0, 0, CTM::HOURLY) + (int)floor(max_simul_time * 24) + 1;
-			CTRef begin(0, 0, 0);
-			CTRef end = CTRef(0, 0, 0) + (int)ceil(max_simul_time) + 2;//compute it as daily for the moment
+			CTRef begin(0, 0, 0, 0, TM);
+			CTRef end = CTRef(0, 0, 0, 0, TM) + (int)ceil(max_simul_time * hourly_factor) + 1;
 			CTPeriod period(begin, end);
 
 			//Create stages table
 			m_I[t].m_output.Init(period, m_stages_table.num_stages(), 0.0);
 
 
-			//compute the stage table
-			for (size_t i = 0; i < m_I[t].size(); i++)//for all insects
+			//if (bLogLikelyhoude || m_cumulative_type != C_BY_STAGE)//use likelihood method
+			if (true)
 			{
-				CTRef TRef = period.Begin();
-				
-				double total_time = 0;
-				for (size_t s = 0; s < m_I[t][i].size() - 1; s++)//For all stages (except the last stage)
+				//compute the stage table
+				for (size_t i = 0; i < m_I[t].size(); i++)//for all insects
 				{
-					total_time += m_I[t][i][s].m_time;
-					CTRef end_stage = period.Begin() + (int)Round(total_time);
-					assert(end_stage <= m_I[t].m_output.GetTPeriod().End());
-					for (; TRef <= end_stage; TRef++)
+					CTRef TRef = period.Begin();
+
+					//cumulative by stages
+					double total_time = 0;
+					for (size_t s = 0; s < m_I[t][i].size() - 1; s++)//For all stages (except the last stage)
+					{
+						//compute the stage table
+						total_time += m_I[t][i][s].m_time;
+
+						CTRef end_stage = period.Begin() + (int)ceil(total_time * hourly_factor);
+						//cumulative under the curve
+						for (; TRef < end_stage; TRef++)
+						{
+							m_I[t].m_output[TRef][s]++;
+						}
+					}
+
+					for (; TRef <= period.End(); TRef++)//complete the last stage
 					{
 						//cumulative values
-						for (size_t ss = 0; ss <= s; ss++)//For all stages up to the current one
-							m_I[t].m_output[TRef][ss] += 100.0 / m_I[t].size();
+						m_I[t].m_output[TRef][m_I[t][i].size() - 1]++;
 					}
 				}
 
-				for (; TRef <= period.End(); TRef++)//complete the series (including the last stage)
+
+
+				//compute stats
+				m_I[t].m_stats.clear();
+				m_I[t].m_stats.resize(m_stages_table.num_stages());
+				m_I[t].m_statsDOY.clear();
+				m_I[t].m_statsDOY.resize(m_stages_table.num_stages());
+				for (size_t d = 0; d < m_I[t].m_output.size(); d++)
 				{
-					//cumulative values
-					for (size_t ss = 0; ss < m_I[t][i].size(); ss++)//For all stages
-						m_I[t].m_output[TRef][ss] += 100.0 / m_I[t].size();
+					for (size_t s = 0; s < m_I[t].m_output[d].size(); s++)
+					{
+						m_I[t].m_stats[s] += m_I[t].m_output[d][s];
+
+						for (size_t i = 0; i < m_I[t].m_output[d][s]; i++)
+							m_I[t].m_statsDOY[s] += double(d) / hourly_factor;
+					}
+				}
+
+				//verify that is valid;
+				for (size_t s = 0; s < m_I[t].m_stats.size(); s++)
+				{
+					if (m_I[t].m_stats[s][SUM] == 0)
+						return false;
+				}
+
+				if (m_cumulative_type == C_BY_STAGE)
+				{
+
+
+					for (size_t d = 0; d < m_I[t].m_output.size(); d++)
+					{
+						double total = std::accumulate(m_I[t].m_output[d].begin(), m_I[t].m_output[d].end(), 0.0);
+
+						double cumul = 0;
+						for (size_t s = m_I[t].m_output[d].size() - 1; s < m_I[t].m_output[d].size(); s--)
+						{
+							cumul += m_I[t].m_output[d][s];
+							m_I[t].m_output[d][s] = 100 * cumul / total;
+						}
+					}
+
+				}
+				else if (m_cumulative_type == C_BY_TIME)
+				{
+
+					for (size_t s = 0; s < m_I[t].m_stats.size() - 1; s++)
+					{
+
+						double cumul = 0;
+						for (size_t d = 0; d < m_I[t].m_output.size(); d++)
+						{
+							//by nature the first and the last stage are cumulative
+							if (s == 0)
+							{
+								//revert to get all curve growing up 
+								m_I[t].m_output[d][s] = 100 - m_I[t].m_output[d][s];
+							}
+							else
+							{
+								cumul += m_I[t].m_output[d][s];
+								m_I[t].m_output[d][s] = 100 * cumul / m_I[t].m_stats[s][SUM];
+							}
+						}
+					}
+				}
+			}
+			else
+			{
+
+				assert(m_cumulative_type != C_NON_CUMULATIVE);
+				if (m_cumulative_type == C_BY_STAGE)
+				{
+					//compute the stage table
+					for (size_t i = 0; i < m_I[t].size(); i++)//for all insects
+					{
+						CTRef TRef = period.Begin();
+
+						//cumulative by stages
+						double total_time = 0;
+						for (size_t s = 0; s < m_I[t][i].size() - 1; s++)//For all stages (except the last stage)
+						{
+							total_time += m_I[t][i][s].m_time;
+							CTRef end_stage = period.Begin() + (int)ceil(total_time * hourly_factor);
+							assert(end_stage <= m_I[t].m_output.GetTPeriod().End());
+							for (; TRef < end_stage; TRef++)
+							{
+								//cumulative values
+								for (size_t ss = 0; ss <= s; ss++)//For all stages up to the current one
+									m_I[t].m_output[TRef][ss] += 100.0 / m_I[t].size();
+							}
+						}
+
+						for (; TRef <= period.End(); TRef++)//complete the series (including the last stage)
+						{
+							//cumulative values
+							for (size_t ss = 0; ss < m_I[t][i].size(); ss++)//For all stages
+								m_I[t].m_output[TRef][ss] += 100.0 / m_I[t].size();
+						}
+					}
+				}
+				else
+				{
+					assert(false);
 				}
 			}
 		}
@@ -5807,7 +5741,8 @@ namespace WBSF
 				ofstream file(filepath);
 				file << "Treatment,Date";
 				for (size_t s = 0; s < m_stages_table.num_stages(); s++)//For all stages
-					file << "," << m_stages_table.get_stage(s) << "_cumul";// << "," << m_stages_table.get_stage(s) << "_cumul_obs";
+					file << "," << m_stages_table.get_stage(s) << ((m_cumulative_type != C_NON_CUMULATIVE) ? "_cumul" : "");// << "," << m_stages_table.get_stage(s) << "_cumul_obs";
+
 
 				file << endl;
 
@@ -5816,7 +5751,8 @@ namespace WBSF
 					CTPeriod p = m_I[t].m_output.GetTPeriod();
 					for (CTRef TRef = p.Begin(); TRef <= p.End(); TRef++)
 					{
-						file << m_I[t].m_treatment << "," << TRef.GetFormatedString("%Y-%m-%d");
+						string format = (TRef.GetTM() == CTM::HOURLY) ? "%Y-%m-%d %H:00:00" : "%Y-%m-%d";
+						file << m_I[t].m_treatment << "," << TRef.GetFormatedString(format);
 						for (size_t s = 0; s < m_I[t].m_output[TRef].size(); s++)//For all stages
 						{
 							//m_stages_table.begin()->second[m_I[t].m_treatment].m_stats
@@ -5829,129 +5765,251 @@ namespace WBSF
 			}
 		}
 
-		//now compute likelihood or statistic 
-		auto itN = *m_stages_table.begin();//take only the first dataset for the moment;
+
+
+		if (bLogLikelyhoude)//use likelihood method
 		{
-			for (auto& itT : itN.second)//for all treatments
+			CTRef begin = CTRef(0, 0, 0, 0, CTM::HOURLY);
+
+			//now compute likelihood or statistic 
+			auto itN = *m_stages_table.begin();//take only the first dataset for the moment;
 			{
-				//CTRef begin = itT.second.begin()->m_TRef;
-				for (auto& itD : itT.second)//for all dates
+
+				for (auto& itT : itN.second)//for all treatments
 				{
+					CStagesTableRows& dates = itT.second;
+					size_t sim_index = dates.m_treatments_to_sim_index;
 
-					std::vector<double> sim = m_I.get_stage_table(itD.m_treatments_to_sim_index, itD.m_TRef.as(CTM::DAILY));
-
-					//skip the first stage (all values are 100) 
-					for (size_t s = 1; s < itD.m_cumul.size(); s++)//for all stages (excluding the first one, always 100)
+					//size_t s_begin = m_cumulative_type == C_NON_CUMULATIVE ? 0 : 1;
+					//size_t s_end = m_stages_table.num_stages() - (m_cumulative_type == C_NON_CUMULATIVE ? 1 : 0);
+					size_t s_begin = 1;
+					size_t s_end = m_stages_table.num_stages();
+					for (size_t s = s_begin; s < s_end; s++)//for all stages (excluding the last one)
 					{
-						//itS = 100 * itS / sum;
-
-						//if (bLogLikelyhoude)//use likelihood method
-						//{
-						//	//compute probability to get observed brood
-						//	//double p = max(1e-20, boost::math::pdf(Poisson, xi.broods));
-						//	//double LL = log(p) * xi.n;
-						//	//
-						//	//log_likelyhoude += LL;
-						//	//N_likelyhoude += xi.n;
-						//	assert(false);//todo
-						//}
-						//else
-						//{
-						assert(isfinite(sim[s]) && !isnan(sim[s]) && sim[s] > -1E8 && sim[s] < 1E8);
-						assert(sim[s] >= 0 && sim[s] <= 100);
-						assert(itD.m_cumul[s] >= 0 && itD.m_cumul[s] <= 100);
-
-						double obs_y = itD.m_cumul[s];
-						double sim_y = sim[s];
-						stats_stage[s - 1].Add(sim_y, obs_y);
+						size_t S = s - s_begin;
+						const CStatistic& stats = dates.m_stats_by_time[s];
+						const CStatistic& DOYstats = dates.m_statsDOY_by_time[s];
+						const std::vector < double >& cumul = dates.m_cumul_by_time[s];
 
 
-						if ((s - 1) >= p.m_first_stage && (s - 1) <= p.m_last_stage)
-							stats.Add(sim_y, obs_y);
-
-						const CStatistic& DOYstats = itT.second.m_stats[s];
-						if (obs_y >= 5.0 && obs_y <= 95.0 && DOYstats[RANGE] > 0)
+						//compute probability to get observed stage
+						for (size_t d = 0; d < dates.size(); d++)//for all days
 						{
-							const CModelStatVector& output = m_I[itD.m_treatments_to_sim_index].m_output;
 
-							double obs_x = 0;
-							if (m_stages_table.m_bDOY)
+							const std::vector<double>& sim = m_I.get_stage_table(sim_index, dates[d].m_TRef.as(TM));
+
+
+							double obs_y = m_cumulative_type == C_NON_CUMULATIVE ? dates[d].m_n[s] : m_cumulative_type == C_BY_STAGE ? dates[d].m_cumul[s] : cumul[d];
+							double sim_y = sim[s];
+
+							if (m_cumulative_type == C_NON_CUMULATIVE)
 							{
-								obs_x = (itD.m_TRef - CTRef(0, 0, 0, 0, CTM::HOURLY)) / 24.0;
+								//non cumulative values, adjust the curve
+								double obs_max = stats[HIGHEST];
+								double sim_max = m_I[sim_index].m_stats[s][HIGHEST];
+								assert(m_I[sim_index].m_stats[s][HIGHEST] > 0);
+
+								sim_y *= obs_max / sim_max;
 							}
-							else
+
+							//compute probability 
+							double y_SD = stats[STD_DEV];
+							double n = stats[NB_VALUE];//in a stage table, we use the number of observation. Hummm???
+
+							try
 							{
-								obs_x = itD.m_TRef.GetJDay();
-								if (itD.m_TRef.GetTM() == CTRef::HOURLY)
-									obs_x += itD.m_TRef.m_hour / 24.0;
+
+								boost::math::normal_distribution<double> Normal(0, y_SD / sqrt(n));
+								double PDF = pdf(Normal, obs_y - sim_y);
+								double LL = log(max(DBL_MIN, PDF));//LL seem to not have to be multiply by N!
+
+								if (S >= p.m_first_stage && S <= p.m_last_stage)
+								{
+									log_likelyhoude += LL;
+									N_likelyhoude++;
+								}
+
+								likelyhoude_stage[S][0] += LL;
+								likelyhoude_stage[S][1]++;
+								if (obs_y >= 5.0 && obs_y <= 95.0 && DOYstats[RANGE] > 0 && m_cumulative_type != C_NON_CUMULATIVE)
+								{
+									const CModelStatVector& output = m_I[sim_index].m_output;
+
+									//obs_x in DOY
+									double obs_x = (dates[d].m_TRef - begin) / 24.0;
+
+									//Get sim DOY return in numeric DOY.
+									double sim_x = output.GetSimDOY(s, -999, obs_y, true);
+
+
+									double time_SD = DOYstats[STD_DEV];
+									double n = DOYstats[SUM];
+									boost::math::normal_distribution<double> Normal(0, time_SD / sqrt(n));
+									double PDF = pdf(Normal, obs_x - sim_x);
+									double LL = log(max(DBL_MIN, PDF));//LL seem to not have to be multiply by N!
+
+									if (S >= p.m_first_stage && S <= p.m_last_stage)
+									{
+										log_likelyhoude += LL;
+										N_likelyhoude++;
+									}
+
+									likelyhoude_stage[S][0] += LL;
+									likelyhoude_stage[S][1]++;
+								}
 							}
+							catch (const boost::exception& e)
+							{
+#pragma omp critical(WRITE_DEBUF_FILE)
+								{
 
+									b_valid = false;
 
-							double sim_x = output.GetSimDOY(s, -999, itD.m_cumul[s]);
+									string filepath = m_debug_filepath;
+									WBSF::SetFileTitle(filepath, "exception");
+									if (!FileExists(filepath))
+									{
+										ofstream file(filepath);
+										file << boost::diagnostic_information(e) << endl;
+										file << "obs_y: " << obs_y << endl;
+										file << "sim_y: " << sim_y << endl;
+										file << "y_SD: " << y_SD << endl;
+										file << "n :" << n << endl;
+										file << "s :" << s << endl;
+										file << "d :" << d << endl;
 
-							assert(!isnan(sim_x) && isfinite(sim_x));
+										file.close();
+									}
 
-
-							obs_x = Round(100 * (obs_x - DOYstats[LOWEST]) / DOYstats[RANGE], 1);
-							sim_x = Round(100 * (sim_x - DOYstats[LOWEST]) / DOYstats[RANGE], 1);
-
-
-							assert(sim_x > -10000 && sim_x < 10000);
-							assert(obs_x > -10000 && obs_x < 10000);
-							stats_stage[s - 1].Add(sim_x, obs_x);
-
-
-
-							if ((s - 1) >= p.m_first_stage && (s - 1) <= p.m_last_stage)
-								stats.Add(sim_x, obs_x);
-
-
+									//return false;
+								}
+							}
 						}
 					}
 				}
 			}
 		}
-
-
-		//if (bLogLikelyhoude)
-		//{
-		//	//add penalty if over maximum
-
-		//	assert(N_likelyhoude > 0);
-
-
-		//	double k = computation.m_P.m_X.size();
-		//	double n = N_likelyhoude;
-		//	double AIC = 2 * k - 2 * (log_likelyhoude);
-		//	double AICc = AIC + (2 * k * (k + 1) / max(1.0, n - k - 1));// n/k < 40
-
-		//	computation.m_P.m_k = k;
-		//	computation.m_P.m_n = n;
-		//	computation.m_P.m_AICC = AICc;
-		//	computation.m_P.m_MLL = log_likelyhoude;
-		//	computation.m_FP = m_SA_ctrl.AdjustFValue(log_likelyhoude);
-
-		//}
-		//else
-		//{
-
-		//p[0].m_computation.m_FP = 0;
-		//p[0].m_computation.m_SP.Reset();
-
-		if (stats[NB_VALUE] > 1)
+		else
 		{
-			p.m_c.m_P.m_F = m_SA_ctrl.AdjustFValue(stats[m_SA_ctrl.m_statisticType] / stats[NB_VALUE]);
-			p.m_c.m_P.m_S = stats;
+			CTRef begin = CTRef(0, 0, 0, 0, CTM::HOURLY);
+			//now compute likelihood or statistic 
+			auto itN = *m_stages_table.begin();//take only the first dataset for the moment;
+			{
+				for (auto& itT : itN.second)//for all treatments
+				{
+					size_t sim_index = itT.second.m_treatments_to_sim_index;
+					for (auto& itD : itT.second)//for all dates
+					{
+						const std::vector<double>& sim = m_I.get_stage_table(sim_index, itD.m_TRef.as(TM));
+
+						//for all stages (excluding the first one, always 100)
+						size_t s_begin = m_cumulative_type == C_BY_TIME ? 0 : 1;
+						size_t s_end = m_stages_table.num_stages() - (m_cumulative_type == C_BY_TIME ? 1 : 0);
+						//skip the first stage (all values are 100) 
+						for (size_t s = s_begin; s < s_end; s++)
+						{
+							assert(isfinite(sim[s]) && !isnan(sim[s]) && sim[s] > -1E8 && sim[s] < 1E8);
+							assert(sim[s] >= 0 && sim[s] <= 100);
+							assert(itD.m_cumul[s] >= 0 && itD.m_cumul[s] <= 100);
+							size_t S = s - s_begin;
+
+
+
+							//const CStatistic& stats = itT.second.m_stats_by_time[s];
+							//const CStatistic& DOYstats = itT.second.m_statsDOY_by_time[s];
+							//const std::vector < double >& cumul = ;
+							size_t d = &itD - &(itT.second[0]);
+							double obs_y = (m_cumulative_type == C_BY_STAGE) ? itD.m_cumul[s] : itT.second.m_cumul_by_time[s][d];
+							double sim_y = sim[s];
+							stats_stage[S].Add(sim_y, obs_y);
+
+
+							if (S >= p.m_first_stage && S <= p.m_last_stage)
+								stats.Add(sim_y, obs_y);
+
+							const CStatistic& DOYstats = (m_cumulative_type == C_BY_STAGE) ? itT.second.m_stats[s] : itT.second.m_statsDOY_by_time[s];
+							if (obs_y >= 5.0 && obs_y <= 95.0 && DOYstats[RANGE] > 0)
+							{
+								const CModelStatVector& output = m_I[sim_index].m_output;
+
+								//obs_x in DOY
+								double obs_x = (itD.m_TRef - begin) / 24.0;
+
+								//Get sim DOY return in numeric DOY.
+								double sim_x = output.GetSimDOY(s, -999, obs_y, true);
+
+								assert(sim_x != -999 && !isnan(sim_x) && isfinite(sim_x));
+
+
+								double adj_obs_x = Round(100 * (obs_x - DOYstats[LOWEST]) / DOYstats[RANGE], 1);
+								double adj_sim_x = Round(100 * (sim_x - DOYstats[LOWEST]) / DOYstats[RANGE], 1);
+
+								assert(adj_obs_x >= 0 && adj_obs_x <= 100);
+								stats_stage[S].Add(adj_sim_x, adj_obs_x);
+
+
+								if (S >= p.m_first_stage && S <= p.m_last_stage)
+									stats.Add(adj_sim_x, adj_obs_x);
+							}
+
+						}
+					}
+				}
+			}
+
 		}
 
-		for (size_t s = 0; s < p.size(); s++)//for all stages
+
+
+
+		if (bLogLikelyhoude)
 		{
-			p[s].m_computation.m_P.m_F = m_SA_ctrl.AdjustFValue(stats_stage[s][m_SA_ctrl.m_statisticType] / stats_stage[s][NB_VALUE]);
-			p[s].m_computation.m_P.m_S = stats_stage[s];
+			//add penalty if over maximum
+
+			assert(N_likelyhoude > 0);
+
+
+			double k = p.m_c.m_P.m_X.size();
+			double n = N_likelyhoude;
+			double AIC = 2 * k - 2 * (log_likelyhoude);
+			double AICc = AIC + (2 * k * (k + 1) / max(1.0, n - k - 1));// n/k < 40
+
+			p.m_c.m_P.m_k = k;
+			p.m_c.m_P.m_n = n;
+			p.m_c.m_P.m_AICC = AICc;
+			p.m_c.m_P.m_MLL = log_likelyhoude;
+			p.m_c.m_P.m_F = m_SA_ctrl.AdjustFValue(log_likelyhoude);
+
+			for (size_t s = 0; s < likelyhoude_stage.size(); s++)
+			{
+				double k = p[s].m_computation.m_P.m_X.size();
+				double n = likelyhoude_stage[s][1];
+				double AIC = 2 * k - 2 * (likelyhoude_stage[s][0]);
+				double AICc = AIC + (2 * k * (k + 1) / max(1.0, n - k - 1));// n/k < 40
+
+				p[s].m_computation.m_P.m_k = k;
+				p[s].m_computation.m_P.m_n = n;
+				p[s].m_computation.m_P.m_AICC = AICc;
+				p[s].m_computation.m_P.m_MLL = log_likelyhoude;
+				p[s].m_computation.m_P.m_F = m_SA_ctrl.AdjustFValue(log_likelyhoude);
+			}
+		}
+		else
+		{
+			if (stats[NB_VALUE] > 1)
+			{
+				p.m_c.m_P.m_F = m_SA_ctrl.AdjustFValue(stats[m_SA_ctrl.m_statisticType] / stats[NB_VALUE]);
+				p.m_c.m_P.m_S = stats;
+			}
+
+			for (size_t s = 0; s < p.size(); s++)//for all stages
+			{
+				p[s].m_computation.m_P.m_F = m_SA_ctrl.AdjustFValue(stats_stage[s][m_SA_ctrl.m_statisticType] / stats_stage[s][NB_VALUE]);
+				p[s].m_computation.m_P.m_S = stats_stage[s];
+			}
 		}
 
-
-		return true;
+		return b_valid;
 	}
 
 	ERMsg CInsectParameterization::ReadParametersFromFile(const std::string& outputFilePath, std::map<std::string, std::map<std::string, std::map<std::string, double>>>& params)
@@ -6029,8 +6087,8 @@ namespace WBSF
 		case SA_LOW_FAST:
 		{
 			options.m_MAXEVL = 200'000;
-			options.m_max_loop = 10;
-			options.m_NS = 20;
+			options.m_max_loop = 30;
+			options.m_NS = 10;
 			options.m_NT1 = 25;
 			options.m_NT2 = 3;
 			options.m_T = 10;
@@ -6043,7 +6101,7 @@ namespace WBSF
 		case SA_MEDIUM_MEDIUM:
 		{
 			options.m_MAXEVL = 400'000;
-			options.m_max_loop = 20;
+			options.m_max_loop = 60;
 			options.m_NS = 30;
 			options.m_NT1 = 30;
 			options.m_NT2 = 4;
@@ -6057,10 +6115,10 @@ namespace WBSF
 		case SA_HI_SLOW:
 		{
 			options.m_MAXEVL = 800'000;
-			options.m_max_loop = 30;
+			options.m_max_loop = 80;
 			options.m_NS = 40;
 			options.m_NT1 = 35;
-			options.m_NT2 = 4;
+			options.m_NT2 = 5;
 			options.m_T = 175;
 			options.m_RT = 0.75;
 			options.m_NEPS = 2;
@@ -6071,10 +6129,10 @@ namespace WBSF
 		case SA_VERY_HI_SLOW:
 		{
 			options.m_MAXEVL = 1'200'000;
-			options.m_max_loop = 40;
+			options.m_max_loop = 100;
 			options.m_NS = 50;
 			options.m_NT1 = 50;
-			options.m_NT2 = 5;
+			options.m_NT2 = 6;
 			options.m_T = 250;
 			options.m_RT = 0.85;
 			options.m_NEPS = 2;
@@ -6152,6 +6210,9 @@ namespace WBSF
 		out[GetMemberName(COUNSTRAIN_T_HI)](m_bConstrainThi);
 		out[GetMemberName(T_HI_VALUES)](ToString2(m_Thi));
 		out[GetMemberName(ADULT_NAME)](m_adult_name);
+		out[GetMemberName(STAGE_TABLE_N)](m_stage_table_N);
+		out[GetMemberName(CUMULATIVE_TYPE)](size_t(m_cumulative_type));
+
 
 
 		out[GetMemberName(FIXE_F0)](m_bFixeF0);
@@ -6196,6 +6257,10 @@ namespace WBSF
 		in[GetMemberName(COUNSTRAIN_T_HI)](m_bConstrainThi);
 		in[GetMemberName(T_HI_VALUES)](tmp); m_Thi = ToArray<double, 2>(tmp);
 		in[GetMemberName(ADULT_NAME)](m_adult_name);
+		in[GetMemberName(STAGE_TABLE_N)](m_stage_table_N);
+		in[GetMemberName(CUMULATIVE_TYPE)](reinterpret_cast<int&>(m_cumulative_type));
+
+
 
 
 		in[GetMemberName(FIXE_F0)](m_bFixeF0);
@@ -6276,7 +6341,8 @@ namespace WBSF
 			msg = load(file);
 			file.close();
 
-			compute_cumulative();
+			if (msg)
+				compute_cumulative();
 		}
 
 		return msg;
@@ -6345,7 +6411,7 @@ namespace WBSF
 				if (m_bDOY)
 				{
 					double DOY = stof(strD);
-					TRef = CTRef(0, 0, 0, 0, CTM::HOURLY) + (int)Round(DOY * 24);
+					TRef = CTRef(0, 0, 0, 0, CTM::HOURLY) + (int)Round(DOY * 24.0);
 				}
 				else
 				{
@@ -6388,54 +6454,85 @@ namespace WBSF
 	{
 		CCStagesTableData& me = *this;
 
-		//for (auto& itN : me)
-		auto& itN = *me.begin();//take only the first dataset fort the moment;
+		CTRef begin = CTRef(0, 0, 0, 0, CTM::HOURLY); //= itT.second.begin()->m_TRef;
+
+
+		for (auto& itN : me)
 		{
 			for (auto& itT : itN.second)//for all treatments
 			{
+				CStagesTableRows& dates = itT.second;
 
-				//CTRef begin = itT.second.begin()->m_TRef;
+
+				dates.m_stats_by_time.resize(num_stages());
+				dates.m_statsDOY_by_time.resize(num_stages());
+				dates.m_cumul_by_time.resize(num_stages());
+				for (size_t s = 0; s < num_stages(); s++)//for all stage
+				{
+					for (size_t d = 0; d < dates.size(); d++)//for all dates
+						dates.m_stats_by_time[s] += dates[d].m_n[s];
+
+					dates.m_cumul_by_time[s].resize(dates.size());
+					double x = 0;
+					for (size_t d = 0; d < dates.size(); d++)//for all dates
+					{
+						if (s == 0)
+						{
+							//revert the first stage to get all cumulative in the same way
+							dates.m_cumul_by_time[s][d] = 100 - 100 * dates[d].m_n[s] / dates.m_stats_by_time[s][HIGHEST];
+						}
+						else
+						{
+							x += dates[d].m_n[s];
+							dates.m_cumul_by_time[s][d] = 100 * x / dates.m_stats_by_time[s][SUM];
+						}
+
+
+						double DOY = (dates[d].m_TRef - begin) / 24.0;
+						for (size_t i = 0; i < ceil(dates[d].m_n[s]); i++)//for individuals
+							dates.m_statsDOY_by_time[s] += DOY;
+
+					}
+				}
+
+
 				itT.second.m_stats.clear();
 				itT.second.m_stats.resize(num_stages());
 				for (auto& itD : itT.second)//for all dates
 				{
-					double sum = std::accumulate(itD.m_n.begin(), itD.m_n.end(), 0.0);
+					itD.m_sum = std::accumulate(itD.m_n.begin(), itD.m_n.end(), 0.0);
 					itD.m_cumul.resize(itD.m_n.size(), 0);
-					if (sum > 0)
+					if (itD.m_sum > 0)
 					{
 						double x = 0;
 						for (size_t s = itD.m_n.size() - 1; s < itD.m_n.size(); s--)//for all stages
 						{
 							x += itD.m_n[s];
-							itD.m_cumul[s] = 100 * x / sum;
+							itD.m_cumul[s] = 100 * x / itD.m_sum;
 							if (itD.m_cumul[s] >= 5 && itD.m_cumul[s] <= 95)
 							{
-								double DOY = 0;
-								if (m_bDOY)
-								{
-									DOY = (itD.m_TRef - CTRef(0, 0, 0, 0, CTM::HOURLY)) / 24.0;
-								}
-								else
-								{
-									DOY = itD.m_TRef.GetJDay();
-									if (itD.m_TRef.GetTM() == CTRef::HOURLY)
-										DOY += itD.m_TRef.m_hour / 24.0;
-								}
-
+								double DOY = (itD.m_TRef - begin) / 24.0;
 								itT.second.m_stats[s] += DOY;
 							}
 						}
 					}
 				}
 
+
+
 				auto it = std::find(m_treatments.begin(), m_treatments.end(), itT.first);
 				assert(it != m_treatments.end());
 				size_t i = distance(m_treatments.begin(), it);
 
-				for (auto& itD : itT.second)//for all dates
-					itD.m_treatments_to_sim_index = i;
+				//for (auto& itD : itT.second)//for all dates
+					//itD.m_treatments_to_sim_index = i;
+				dates.m_treatments_to_sim_index = i;
+
+
+				m_treatment_stats += stod(itT.first);
 			}
 		}
+
 
 
 		//for optimization to avoid to look into the map during the simulation
@@ -6466,12 +6563,16 @@ namespace WBSF
 		size_t nb_stages = p.m_last_stage - p.m_first_stage + 1;
 		size_t nb_parameters = p[0].m_parameters.size();
 		string variables = p.get_variables();
+		assert(nb_stages < 10);
+		assert(nb_parameters < 10);
 
 		callback.PushTask("Search optimum for : " + variables, NOT_INIT);
 
 
 		//  Initialize the random number generator RANMAR.
-		CRandomizeNumber random(m_SA_ctrl.m_seed1, m_SA_ctrl.m_seed2);
+		vector<CRandomizeNumber> random(CTRL.m_nbMaxThreads);
+		for(size_t i=0; i< random.size(); i++)
+			random[i].Rmarin(m_SA_ctrl.m_seed1, m_SA_ctrl.m_seed2);
 
 		//  Start the main loop. Note that it terminates if :
 		//(i) the algorithm successfully optimizes the function 
@@ -6485,10 +6586,9 @@ namespace WBSF
 		size_t NS = m_SA_ctrl.m_NS;//cycle
 
 
-		for (size_t L = 0; L < NL && !bQuit && msg; L++)
+		while (p.m_c.m_loop < NL && !bQuit && msg)
 		{
-
-
+			size_t L = p.m_c.m_loop;
 			callback.PushTask("Search optimum for loop : " + to_string(L) + " (" + to_string(NT) + "iterations*" + to_string(NS) + "cycles*" + to_string(nb_stages) + "stages*" + to_string(nb_parameters) + "params=" + to_string(NT * NS * nb_stages * nb_parameters) + ")", NT * NS * nb_stages * nb_parameters);
 
 			size_t step_pos = 0;
@@ -6511,16 +6611,17 @@ namespace WBSF
 
 
 
-#ifndef _DEBUG
+//#ifndef _DEBUG
 #pragma omp parallel for num_threads(CTRL.m_nbMaxThreads) shared(p, NACP)
-#endif
+//#endif
 				for (__int64 S = 0; S < (__int64)NS; S++)//for all cycle
 				{
-
+					
+					int tread_no = omp_get_thread_num();
 					for (size_t hh = 0; hh < H[S].size() && msg; hh++)//for all position
 					{
 #pragma omp flush(msg)
-
+						
 						size_t s = p.m_first_stage + H[S][hh] / nb_parameters;
 						size_t h = H[S][hh] % nb_parameters;
 
@@ -6550,75 +6651,96 @@ namespace WBSF
 						double factorVM = 1;
 						bool bValid = false;
 						//do
-						while (!bValid)
+						while (!bValid && nb_not_valid < 10000)//if we don't find valid param, continue with other param
 						{
 							nb_not_valid++;
-							if ((nb_not_valid % 20) == 0)
-								factorVM *= 0.9;//temporary decrease VM when too mush not valid
+							//if ((nb_not_valid % 1000) == 0)
+								//factorVM *= 0.95;//temporary decrease VM when too much not valid
 
-							p_thread[s].m_computation.m_P.m_X[h] = p_thread[s].m_computation.m_.m_X[h] + (random.Ranmar() * 2.0 - 1.0) * p_thread[s].m_computation[h].m_VM * factorVM;
+							p_thread[s].m_computation.m_P.m_X[h] = p_thread[s].m_computation.m_.m_X[h] + (random[tread_no].Ranmar() * 2.0 - 1.0) * p_thread[s].m_computation[h].m_VM *factorVM;
 							//  If XP is out of bounds, select a point in bounds for the trial.
 							if (p_thread[s].m_computation[h].m_bounds.IsOutOfBound(p_thread[s].m_computation.m_P.m_X[h]))
-								p_thread[s].m_computation.m_P.m_X[h] = p_thread[s].m_computation[h].m_bounds.GetLowerBound() + p_thread[s].m_computation[h].m_bounds.GetExtent() * random.Ranmar();
+								p_thread[s].m_computation.m_P.m_X[h] = p_thread[s].m_computation[h].m_bounds.GetLowerBound() + p_thread[s].m_computation[h].m_bounds.GetExtent() * random[tread_no].Ranmar();
 
-							bValid = IsParamValid(p_thread[s].m_variable, p_thread[s].m_equation, p_thread[s].m_computation.m_P.m_X) && IsRateValid(p_thread[s].m_variable, p_thread[s].m_equation, p_thread[s].m_computation.m_P.m_X, NULL_RATE_THRESHOLD);
+							bool bParamValid = IsParamValid(p_thread[s].m_variable, p_thread[s].m_equation, p_thread[s].m_computation.m_P.m_X);
+							bool bRatevalid = IsRateValid(p_thread[s].m_variable, p_thread[s].m_equation, p_thread[s].m_computation.m_P.m_X, NULL_RATE_THRESHOLD);
+							bValid = bParamValid && bRatevalid;
 						}
-
+	
 
 						//  Evaluate the function with the trial point XP and return as FP.
-						bValid = GetFValueStageTable(p_thread);
-						if (!bValid)
-							continue;
+						//if (!bValid)
+							
+						//bValid = GetFValueStageTable(p_thread);
+						if (bValid)
+						{
+							try
+							{
+								bValid = GetFValueStageTable(p_thread);
+							}
+							catch (...)
+							{
+								assert(false);//crash in random generator and distribution
+								bValid = false;
+							}
+						}
 
-						assert(bValid);
+						//if (!bValid)
+							//continue;
+						//if (!bValid)
+
+							//continue;
+
+						//assert(bValid);
 
 #pragma omp flush(p)
 #pragma omp critical(SET_COMPUTATION)
 						{
-
-							for (size_t ss = 0; ss < p.size(); ss++)//for all stages
-							{
-								p[ss].m_computation.m_P.m_Xstat[h] += p_thread[ss].m_computation.m_P.m_X[h];
-								p[ss].m_computation[h].m_VMstat += p_thread[ss].m_computation[h].m_VM;
-							}
-
-							assert(p_thread.m_c.m_P.m_F != m_SA_ctrl.GetVMiss());
-
-							if (p_thread.m_c.m_P.m_F >= p.m_c.m_.m_F)
+							if (bValid)
 							{
 								for (size_t ss = 0; ss < p.size(); ss++)//for all stages
-									p[ss].m_computation.m_ = p_thread[ss].m_computation.m_P;
-
-								NACP[s][h]++;
-								p[s].m_computation.m_ = p_thread[s].m_computation.m_P;
-								p.m_c.m_ = p_thread.m_c.m_P;
-
-
-								//  If greater than any other point, record as new optimum.
-								if (p_thread.m_c.m_P.m_F > p.m_c.m_opt.m_F)
 								{
-									for (size_t ss = 0; ss < p.size(); ss++)//for all stages
-										p[ss].m_computation.m_opt = p_thread[ss].m_computation.m_P;
-
-									p.m_c.m_opt = p_thread.m_c.m_P;
+									p[ss].m_computation.m_P.m_Xstat[h] += p_thread[ss].m_computation.m_P.m_X[h];
+									p[ss].m_computation[h].m_VMstat += p_thread[ss].m_computation[h].m_VM;
 								}
-							}
-							else
-							{
-								//  If the point is lower, use the Metropolis criteria to decide on acceptance or rejection.
-								double P = Exprep((p_thread.m_c.m_P.m_F - p_thread.m_c.m_.m_F) / p.m_c.m_T);
-								double PP = random.Ranmar();
-								if (PP < P)
+
+								assert(p_thread.m_c.m_P.m_F != m_SA_ctrl.GetVMiss());
+								if (p_thread.m_c.m_P.m_F >= p.m_c.m_.m_F)
 								{
 									for (size_t ss = 0; ss < p.size(); ss++)//for all stages
 										p[ss].m_computation.m_ = p_thread[ss].m_computation.m_P;
 
-
 									NACP[s][h]++;
 									p[s].m_computation.m_ = p_thread[s].m_computation.m_P;
 									p.m_c.m_ = p_thread.m_c.m_P;
+
+
+									//  If greater than any other point, record as new optimum.
+									if (p_thread.m_c.m_P.m_F > p.m_c.m_opt.m_F)
+									{
+										for (size_t ss = 0; ss < p.size(); ss++)//for all stages
+											p[ss].m_computation.m_opt = p_thread[ss].m_computation.m_P;
+
+										p.m_c.m_opt = p_thread.m_c.m_P;
+									}
 								}
-							} //if
+								else
+								{
+									//  If the point is lower, use the Metropolis criteria to decide on acceptance or rejection.
+									double P = Exprep((p_thread.m_c.m_P.m_F - p_thread.m_c.m_.m_F) / p.m_c.m_T);
+									double PP = random[tread_no].Ranmar();
+									if (PP < P)
+									{
+										for (size_t ss = 0; ss < p.size(); ss++)//for all stages
+											p[ss].m_computation.m_ = p_thread[ss].m_computation.m_P;
+
+
+										NACP[s][h]++;
+										p[s].m_computation.m_ = p_thread[s].m_computation.m_P;
+										p.m_c.m_ = p_thread.m_c.m_P;
+									}
+								} //if
+							}
 
 							p[s].m_computation.m_NFCNEV++;
 							p.m_c.m_NFCNEV++;
@@ -6666,7 +6788,7 @@ namespace WBSF
 
 
 			if (m_bShowTrace)//&& 
-				WriteInfoEx(L + 1, variables, p.m_c, true, nb_stages != 1, callback);
+				WriteInfoEx(variables, p.m_c, true, nb_stages != 1, callback);
 
 
 			for (size_t s = 0; s < p.size(); s++)
@@ -6674,22 +6796,55 @@ namespace WBSF
 				if (s >= p.m_first_stage && s <= p.m_last_stage)
 				{
 					if (m_bShowTrace)
-						WriteInfoEx(L + 1, nb_stages == 1?"": p[s].m_variable, p[s].m_computation, false, nb_stages == 1, callback);
+						WriteInfoEx(nb_stages == 1 ? "" : p[s].m_variable, p[s].m_computation, false, nb_stages == 1, callback);
 
-					//  If termination criteria is not met, prepare for another loop.
-					//p[s].m_computation.PrepareForAnotherLoop(m_SA_ctrl, L + 1);
-					p[s].m_computation.clear_stat();
+					///p[s].m_computation.clear_stat();
+					p[s].m_computation.PrepareForAnotherLoop(m_SA_ctrl);
 				}//if stage is used
 			}//for all stages
 
 
 			//  If termination criteria is not met, prepare for another loop.
-			bQuit = p.m_c.PrepareForAnotherLoop(m_SA_ctrl, L + 1);
+			bQuit = p.PrepareForAnotherLoop(m_SA_ctrl);
 
 			b_ouput_file = true;
+
+
+			//output loop information for future analysis
+			//if (m_bShowTrace)
+			//{
+			//	string eq_name = CDevRateEquation::GetEquationName(CDevRateEquation::eq(p.front().m_equation));
+			//	
+			//	string filepath = m_debug_filepath;
+			//	WBSF::SetFileTitle(filepath, "debug_T_" + eq_name);
+			//	ofstream file(filepath);
+			//	file << "L,T,R2";
+			//	for (size_t s = 0; s < m_stages_table.num_stages(); s++)//For all stages
+			//		file << "," << m_stages_table.get_stage(s);
+
+
+			//	file << endl;
+			//	file << p.m_c.m_loop;
+			//	for (size_t s = 0; s < p.size(); s++)//for all treatments
+			//	{
+			//		file << "," << std::fixed << std::setprecision(4) << p.m_c.m_T;
+			//		if (s >= p.m_first_stage && s <= p.m_last_stage)
+			//		{
+			//			file << "," << std::fixed << std::setprecision(4) << p[s].m_computation.m_opt.m_S[STAT_R²];
+			//		}
+			//		else
+			//		{
+			//			file << ",NA";
+			//		}
+
+			//		file << endl;
+			//	}
+			//	file.close();
+			//	
+			//}
 		} //for all loop
 
-		if (!msg && bQuit == false)
+		if (p.m_c.m_loop >= m_SA_ctrl.m_max_loop)
 		{
 			callback.AddMessage("Number of loop is greater than the maximum number of loop (max_loop).");
 		}

@@ -306,22 +306,7 @@ namespace WBSF
 		const CComputationVariable& operator=(const CComputationVariable& in)
 		{
 			CSAParameter::operator=(in);
-			//m_ = in.m_;
-			//m_P = in.m_P;
-			//m_opt = in.m_opt;
-			//m_T = in.m_T;
-			//m_FSTAR = in.m_FSTAR;
-			//m_NFCNEV = in.m_NFCNEV;
-
-			//m_VM = in.m_VM;
-			//m_VMstat = in.m_VMstat;
-			//
-			//
-			////constant 
-			//m_C = in.m_C;
-			//m_bounds = in.m_bounds;
-			//m_b_use_it = in.m_b_use_it;
-
+			
 			m_VM=in.m_VM;
 			m_C = in.m_C;
 			m_VMstat = in.m_VMstat;
@@ -332,18 +317,6 @@ namespace WBSF
 		void clear()
 		{
 			CSAParameter::clear();
-			//m_.clear();
-			//m_P.clear();
-			//m_opt.clear();
-			//m_T=0;
-			//m_NFCNEV = 0;
-			//m_FSTAR.clear();
-
-			//variables
-			//m_VM.clear();
-			//m_C.clear();
-			//m_bounds.clear();
-			//m_b_use_it.clear();
 			m_VMstat.clear();
 		}
 
@@ -353,105 +326,9 @@ namespace WBSF
 			m_VMstat.clear();
 		}
 
-		//bool PrepareForAnotherLoop(const CSAControl& ctrl, size_t L)
-		//{
-		//	ASSERT(L > 0);//L in base 1
-
-		//	//  Loop again.
-		//	bool bQuit = fabs(m_.m_F - m_opt.m_F) <= ctrl.m_EPS;
-		//	for (size_t i = 0; i < m_FSTAR.size() && bQuit; i++)
-		//	{
-		//		if (fabs(m_.m_F - m_FSTAR[i]) > ctrl.m_EPS)
-		//			bQuit = false;
-		//	}
-
-
-		//	double F = ctrl.m_RT * pow(ctrl.m_RT2, L - 1);
-		//	m_T = F * m_T;
-		//	for (size_t I = m_FSTAR.size() - 1; I > 0; I--)
-		//	{
-		//		m_FSTAR[I] = m_FSTAR[I - 1];
-		//	}
-
-		//	m_FSTAR[0] = m_.m_F;
-
-		//	m_ = m_opt;
-		//	//(*this) = m_opt;
-
-		//	//reset bounding parameter stat each loop
-		//	for (size_t i = 0; i < m_P.m_Xstat.size(); i++)
-		//		m_P.m_Xstat[i].clear();
-
-		//	
-		//	m_.m_Xstat = m_P.m_Xstat;
-
-		//	//clean XPstat stats
-		//	for (size_t i = 0; i < m_P.m_Xstat.size(); i++)
-		//		m_P.m_Xstat[i].Reset();
-
-		//	//clean VM stats
-		//	for (size_t i = 0; i < m_VMstat.size(); i++)
-		//		m_VMstat[i].Reset();
-
-		//	
-
-		//	return bQuit;
-		//}
-
-
-
-		//void Initialize(double T, long NEPS, double missingValue)
-		//{
-
-		//	m_T = T;
-
-		//	//  Initialize variable
-		//	//CCComputationSet::Initialize(missingValue);
-		//	m_.Initialize(missingValue);
-		//	m_P.Initialize(missingValue);
-		//	m_opt.Initialize(missingValue);
-
-		//	m_NFCNEV = 0;
-
-		//	//Initialize FSTAR
-		//	m_FSTAR.clear();
-		//	m_FSTAR.insert(m_FSTAR.begin(), NEPS, DBL_MAX);
-
-		//}
-
-		
-
-		
-
-		//void resize(size_t size)
-		//{
-		//	//CCComputationSet::resize(size);
-		//	//m_.resize(size);
-		//	//m_P.resize(size);
-		//	//m_opt.resize(size);
-		//
-		//
-		//	m_VM.resize(size);
-		//	m_VMstat.resize(size);
-		//	m_C.resize(size);
-		//	m_bounds.resize(size);
-		//	m_b_use_it.resize(size);
-		//}
-
-		
-		
-
-		//variables
-		//std::vector<double> m_VM;
-		//std::vector<double> m_C;
-		//CVariableBoundVector m_bounds;
-		//std::vector<bool> m_b_use_it;
-		//CStatisticVector m_VMstat;
 
 		double m_VM;
 		double m_C;
-		//ndVector m_bounds;
-		//bool> m_b_use_it;
 		CStatistic m_VMstat;
 		
 
@@ -502,9 +379,9 @@ namespace WBSF
 			return msg;
 		}
 
-		bool PrepareForAnotherLoop(const CSAControl& ctrl, size_t L)
+		bool PrepareForAnotherLoop(const CSAControl& ctrl)
 		{
-			ASSERT(L > 0);//L in base 1
+			ASSERT(m_loop >= 0);
 
 			//  Loop again.
 			bool bQuit = fabs(m_.m_F - m_opt.m_F) <= ctrl.m_EPS;
@@ -515,7 +392,7 @@ namespace WBSF
 			}
 
 
-			double F = ctrl.m_RT * pow(ctrl.m_RT2, L - 1);
+			double F = ctrl.m_RT * pow(ctrl.m_RT2, m_loop);
 			m_T = F * m_T;
 
 			for (size_t i = 0; i < m_FSTAR.size()-1; i++)
@@ -526,7 +403,8 @@ namespace WBSF
 			m_FSTAR[0] = m_.m_F;
 
 			m_ = m_opt;
-			
+			m_loop++;
+
 			//reset bounding parameter stat each loop
 			clear_stat();
 
@@ -541,12 +419,12 @@ namespace WBSF
 			m_T = T;
 
 			//  Initialize variable
-			//CCComputationSet::Initialize(missingValue);
 			m_.Initialize(missingValue);
 			m_P.Initialize(missingValue);
 			m_opt.Initialize(missingValue);
 
 			m_NFCNEV = 0;
+			m_loop = 0;
 
 			//Initialize FSTAR
 			m_FSTAR.clear();
@@ -559,7 +437,8 @@ namespace WBSF
 		CCComputationSet m_opt;
 
 		double m_T;
-		long m_NFCNEV;
+		size_t m_NFCNEV;
+		size_t m_loop;
 		std::vector<double> m_FSTAR;
 	};
 

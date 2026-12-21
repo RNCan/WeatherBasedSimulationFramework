@@ -10,7 +10,8 @@
 // 01-01-2016	Rémi Saint-Amant	Include into Weather-based simulation framework
 //******************************************************************************
 #include "stdafx.h"
-#include <math.h>
+#include <cmath>
+#include <cassert>
 #include <sstream>
 #include <iostream>
 #include <boost/date_time.hpp>
@@ -48,7 +49,7 @@ namespace WBSF
 
 	const char* GetMonthName(size_t m, bool bFull)
 	{
-		_ASSERTE(m >= 0 && m < 12);
+		assert(m >= 0 && m < 12);
 		return MONTH_NAME[bFull ? 0 : 1][m];
 	}
 
@@ -94,12 +95,12 @@ namespace WBSF
 	size_t GetJDay(size_t m, size_t d) { return GetJDay(1999, m, d); }
 	size_t GetJDay(int year, size_t m, size_t d)
 	{
-		_ASSERTE(year >= YEAR_NOT_INIT && year <= 2100);
-		_ASSERTE(m < 12);
+		assert(year >= YEAR_NOT_INIT && year <= 2100);
+		assert(m < 12);
 		if (d == LAST_DAY)
 			d = GetNbDayPerMonth(year, m) - 1;
 
-		_ASSERTE(d < GetNbDayPerMonth(year, m));
+		assert(d < GetNbDayPerMonth(year, m));
 
 		size_t jd = 0;
 
@@ -110,7 +111,7 @@ namespace WBSF
 
 		jd += d;
 
-		_ASSERT(jd < 366);
+		assert(jd < 366);
 
 		return jd;
 	}
@@ -123,7 +124,7 @@ namespace WBSF
 
 	size_t GetDayOfTheMonth(int year, size_t jd)
 	{
-		_ASSERTE(jd < 366);
+		assert(jd < 366);
 
 		size_t d = jd;
 
@@ -134,14 +135,14 @@ namespace WBSF
 			else break;
 		}
 
-		_ASSERTE(d < 31);
+		assert(d < 31);
 
 		return d;
 	}
 
 	size_t GetMonthIndex(int year, size_t jd)
 	{
-		_ASSERTE(jd < 366);
+		assert(jd < 366);
 
 		const size_t* pFirst = IsLeap(year) ? FIRST_DAY_LEAP_INDEX : FIRST_DAY_INDEX;
 
@@ -155,7 +156,7 @@ namespace WBSF
 			}
 		}
 
-		_ASSERTE(m < 12);
+		assert(m < 12);
 		return m;
 	}
 
@@ -167,8 +168,8 @@ namespace WBSF
 	double GetDayLength(double latDeg, CTRef date)
 	{
 		size_t jd = date.GetJDay();
-		_ASSERTE(latDeg >= -90 && latDeg <= 90);
-		_ASSERTE(jd < 366);
+		assert(latDeg >= -90 && latDeg <= 90);
+		assert(jd < 366);
 		static const double SECPERRAD = 13750.9871;     // seconds per radian of hour angle 
 		static const double RADPERDAY = 0.017214;       // radians of Earth orbit per julian day 
 		static const double RADPERDEG = 0.01745329;     // radians per degree 
@@ -1021,7 +1022,10 @@ namespace WBSF
 				{
 					timeinfo.tm_year = WBSF::IsLeap(m_year) ? 96 : 95;//leap/non leap year
 
-					string year = WBSF::ToString(GetYear());
+					char buffer[5] = { 0 }; // 4 caractères + 1 pour le caractère de fin de chaîne '\0'
+
+					std::snprintf(buffer, sizeof(buffer), "%04d", GetYear());
+					string year = (buffer);
 
 					ReplaceString(format, "%y", "%Y");
 					ReplaceString(format, "%#Y", "%Y");
@@ -1385,12 +1389,12 @@ namespace WBSF
 
 	bool CTPeriod::IsInside(const CTPeriod& p)const
 	{
-		_ASSERTE(p.GetTM() == GetTM());
+		assert(p.GetTM() == GetTM());
 		bool bRep = p.Begin() >= m_begin && p.End() <= m_end;
 
 		if (bRep && m_type == YEAR_BY_YEAR)
 		{
-			//_ASSERTE( p.GetType() == CONTINUOUS );
+			//assert( p.GetType() == CONTINUOUS );
 
 			bRep = false;
 			size_t nbSegment = GetNbSegments();
@@ -1409,7 +1413,7 @@ namespace WBSF
 			bRep = IsInside(p.Begin()) || IsInside(p.End()) || p.IsInside(Begin()) || p.IsInside(End());
 		else
 		{
-			_ASSERTE(p.GetType() == CONTINUOUS);
+			assert(p.GetType() == CONTINUOUS);
 
 			bRep = false;
 			size_t nbSegment = GetNbSegments();
@@ -1423,7 +1427,7 @@ namespace WBSF
 
 	CTPeriod CTPeriod::Intersect(const CTPeriod& p)const
 	{
-		_ASSERTE(p.m_type == CONTINUOUS);
+		assert(p.m_type == CONTINUOUS);
 		CTPeriod _p(*this);
 
 		CTPeriod p2;

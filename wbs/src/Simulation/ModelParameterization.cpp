@@ -127,7 +127,8 @@ namespace WBSF
 	}
 
 	CModelParameterization::~CModelParameterization()
-	{}
+	{
+	}
 
 
 	CModelParameterization::CModelParameterization(const CModelParameterization& in)
@@ -224,7 +225,7 @@ namespace WBSF
 
 		if (m_ctrl.m_statisticType >= NB_STATXY_TYPE)
 		{
-			msg.ajoute(string("The statistic ") + CStatistic::GetTitle(m_ctrl.m_statisticType) +" is not supported by model parametrization" );
+			msg.ajoute(string("The statistic ") + CStatistic::GetTitle(m_ctrl.m_statisticType) + " is not supported by model parametrization");
 		}
 
 		//set vMiss value
@@ -307,7 +308,7 @@ namespace WBSF
 				length = gSession.m_pGlobalDataStream->GetLength();
 
 
-				typedef void(__cdecl *TGetDataCallbackProc)(const char* dataDesc, IGenericStream** stream);
+				typedef void(__cdecl* TGetDataCallbackProc)(const char* dataDesc, IGenericStream** stream);
 				pGridUser->BindGetDataCallback((TGetDataCallbackProc)GetDataCallback);
 				m_pGridUser = pGridUser;
 			}
@@ -327,7 +328,7 @@ namespace WBSF
 				RunSimulatedAnnealing = (TRunSimulatedAnnealingProc)GetProcAddress(m_hDLL, "RunSimulatedAnnealingDirect");
 				ASSERT(RunSimulatedAnnealing);
 
-				typedef bool(__cdecl *TInitSimulatedAnnealing)(__int32 sessionId, IGenericStream* inStream, char*);
+				typedef bool(__cdecl* TInitSimulatedAnnealing)(__int32 sessionId, IGenericStream* inStream, char*);
 				TInitSimulatedAnnealing InitSimulatedAnnealing = (TInitSimulatedAnnealing)GetProcAddress(m_hDLL, "InitSimulatedAnnealing");
 				ASSERT(InitSimulatedAnnealing);
 
@@ -373,16 +374,16 @@ namespace WBSF
 		std::string filePath = GetLogFilePath(GetPath(fileManager));
 		msg += WriteOutputMessage(filePath, logText);
 
-		
+
 		if (/*msg && */!m_modelInputOptName.empty() && m_computation.m_opt.m_X.size() == m_parameters.size())
 		{
 			CModelInput m_modelInputOpt = m_modelInput;
-			
+
 			for (size_t i = 0, j = 0; i < m_parametersVariations.size(); i++)
 			{
 				if (m_parametersVariations[i].m_bActive)
 				{
-					m_modelInputOpt[i].SetValue( m_computation.m_opt.m_X[j] );
+					m_modelInputOpt[i].SetValue(m_computation.m_opt.m_X[j]);
 					j++;
 				}
 			}
@@ -437,54 +438,14 @@ namespace WBSF
 		ERMsg msg;
 
 		callback.PushTask("Initialize Computation Variables", 1);
-		//callback.SetNbStep(1);
 
-		
-		computation.InitializeVar(m_parameters);
-		//computation.resize(m_parameters.size());
-
-		//computation.m_bounds.resize(m_parameters.size());
-		//computation.m_C.resize(m_parameters.size());
-		//computation.m_.m_X.resize(m_parameters.size());
-		//computation.m_P.m_X.resize(m_parameters.size());
-		//computation.m_P.m_Xstat.resize(m_parameters.size());
-		//computation.m_VM.resize(m_parameters.size());
-		//computation.m_VMstat.resize(m_parameters.size());
-
-
-		//for (int i = 0; i < m_parameters.size(); i++)
-		//{
-		//	computation.m_bounds[i] = m_parameters[i].m_bounds;
-		//	computation.m_P.m_X[i] = m_parameters[i].m_initialValue;
-		//	computation.m_C[i] = 2;
-		//	computation.m_VM[i] = computation.m_bounds[i].GetExtent();
-		//
-		//
-		//	/*if (true)
-		//	{
-		//		computation.m_VM[i] = computation.m_bounds[i].GetExtent() / m_ctrl.m_NS2;
-		//	}*/
-		//		//computation.m_VM[i] = computation.m_VM[i] / (1. + computation.m_C[i] * ((.4 - RATIO) / .4));
-		//
-		//
-		//
-		//	//If the initial value is out of bounds, notify the user and return
-		//	//to the calling routine.
-		//	if (computation.m_bounds[i].IsOutOfBound(computation.m_P.m_X[i]))
-		//	{
-		//		msg.ajoute("The starting value (" + ToString(computation.m_P.m_X[i]) + ") is not inside the bounds [" + ToString(computation.m_bounds[i].GetLowerBound()) + "," + ToString(computation.m_bounds[i].GetUpperBound()) + "].");
-		//		return msg;
-		//	}
-		//}
 
 		computation.Initialize(m_ctrl.m_T, m_ctrl.m_NEPS, m_ctrl.GetVMiss());
+		computation.InitializeVar(m_parameters);
+
 		//  Evaluate the function with input X and return value as F.
 		msg += GetFValue(computation.m_P.m_X, computation.m_P.m_F, computation.m_P.m_S, callback);
-		/*computation.m_initial_nb_values = computation.m_P.m_S[NB_VALUE];
-		if (computation.m_initial_nb_values == 0)
-		{
-			msg.ajoute("Bad initial parameters. Set initial parameters that give valid solution.");
-		}*/
+
 
 		computation.m_NFCNEV++;
 
@@ -497,7 +458,7 @@ namespace WBSF
 			computation.m_opt.m_S = m_computation.m_P.m_S;
 			computation.m_.m_F = computation.m_P.m_F;
 			computation.m_opt.m_F = computation.m_.m_F;
-			computation.m_FSTAR[0] = computation.m_P.m_F;
+			//computation.m_FSTAR[0] = computation.m_P.m_F;
 		}
 
 
@@ -536,45 +497,48 @@ namespace WBSF
 
 	void CModelParameterization::OnStartSimulation(CCallback& callback)
 	{
-		WriteInfo(-1, -1, -1, callback);
+		WriteInfo(0, -1, -1, callback);
 	}
-	void CModelParameterization::OnStartLoop(int L, CCallback& callback)
-	{}
-	void CModelParameterization::OnStartIteration(int L, int I, CCallback& callback)
-	{}
-	void CModelParameterization::OnStartCycle(int L, int I, int C, CCallback& callback)
-	{}
+	void CModelParameterization::OnStartLoop(size_t L, CCallback& callback)
+	{
+	}
+	void CModelParameterization::OnStartIteration(size_t L, size_t I, CCallback& callback)
+	{
+	}
+	void CModelParameterization::OnStartCycle(size_t L, size_t I, size_t C, CCallback& callback)
+	{
+	}
 	void CModelParameterization::OnEndSimulation(CCallback& callback)
 	{
 		//update R2 predicted value with opt parameter
 		WriteInfo(-1, -1, -1, callback);
 	}
 
-	void CModelParameterization::OnEndLoop(int L, CCallback& callback)
+	void CModelParameterization::OnEndLoop(size_t L, CCallback& callback)
 	{
 		if (m_feedbackType == LOOP)
 			WriteInfo(L, -1, -1, callback);
 
-		
+
 		//clean VM stats
 		m_computation.clear_stat();
 		//for (size_t i = 0; i < m_computation.m_VMstat.size(); i++)
 			//m_computation.m_VMstat[i].Reset();
 
 	}
-	void CModelParameterization::OnEndIteration(int L, int I, CCallback& callback)
+	void CModelParameterization::OnEndIteration(size_t L, size_t I, CCallback& callback)
 	{
 		if (m_feedbackType == ITERATION)
 			WriteInfo(L, I, -1, callback);
 	}
 
-	void CModelParameterization::OnEndCycle(int L, int I, int C, CCallback& callback)
+	void CModelParameterization::OnEndCycle(size_t L, size_t I, size_t C, CCallback& callback)
 	{
 		if (m_feedbackType == CYCLE)
 			WriteInfo(L, I, C, callback);
 	}
 
-	void CModelParameterization::WriteInfo(int L, int I, int C, CCallback& callback)
+	void CModelParameterization::WriteInfo(size_t L, size_t I, size_t C, CCallback& callback)
 	{
 		string line;
 
@@ -583,22 +547,54 @@ namespace WBSF
 		for (size_t i = 0; i < m_computation.m_P.m_Xstat.size(); i++)
 			Pstat += m_computation.m_P.m_Xstat[i][RANGE] / m_computation.m_P.m_Xstat[i][MEAN];
 
-		if (m_computation.m_opt.m_S[NB_VALUE] > 0)
-		{
+		//if (m_computation.m_opt.m_S[NB_VALUE] > 0)
+		//{
 			//std::string bestD² = ToString( m_computation.m_opt.m_S[COEF_D], 5 );
 			//std::string bestR² = ToString( m_computation.m_opt.m_S[STAT_R²], 5 );
-			double F = m_ctrl.m_bMax ? m_computation.m_opt.m_F : -m_computation.m_opt.m_F;
+		double F = m_ctrl.AdjustFValue(m_computation.m_opt.m_F);
 
-			//line.Format("", F);
-			//callback.AddMessage(line);
+		//line.Format("", F);
+		//callback.AddMessage(line);
 
-			line = FormatA("N=%10d\tT=%9.5f\tF=%8.5lf\nNbVal=%6.0lf\tBias=%8.5lf\tMAE=%8.5lf\tRMSE=%8.5lf\tCD=%8.5lf\tR²=%8.5lf", m_computation.m_NFCNEV, m_computation.m_T, F, m_computation.m_opt.m_S[NB_VALUE], m_computation.m_opt.m_S[BIAS], m_computation.m_opt.m_S[MAE], m_computation.m_opt.m_S[RMSE], m_computation.m_opt.m_S[COEF_D], m_computation.m_opt.m_S[STAT_R²]);
-			callback.AddMessage(line);
+//	line = FormatA("Loop=%03d\tT=%9.5f\tF=%8.5lf", L, m_computation.m_T, F);
+
+		string str_F = (F > -FLT_MAX) ? FormatA("%8.5lf", F) : "NA";
+		line = FormatA("loop=%03d\tT=%12.8f\tF=", m_computation.m_loop, m_computation.m_T) + str_F;
+		if (F > -FLT_MAX)
+		{
+			//add F*
+			string Fstar = "\tF*=[";
+			if (m_computation.m_NFCNEV > 1)
+				Fstar += FormatA("%8.5lf", fabs(m_computation.m_.m_F - m_computation.m_opt.m_F));
+			else
+				Fstar += "----";
+
+			for (size_t i = 0; i < m_computation.m_FSTAR.size(); i++)
+			{
+				Fstar += ",";
+
+				if (m_computation.m_FSTAR[i] > -FLT_MAX && m_computation.m_FSTAR[i] < FLT_MAX)
+				{
+					double Fs = fabs(m_computation.m_.m_F - m_computation.m_FSTAR[i]);
+					Fstar += FormatA("%8.5lf", Fs);
+				}
+				else
+					Fstar += "----";
+			}
+
+			Fstar += "]\n";
+			line += Fstar;
 		}
+
+		const CStatisticXY& S = m_computation.m_opt.m_S;
+		line += FormatA("NbVal=%6.0lf\tBias=%8.5lf\tMAE=%8.5lf\tRMSE=%8.5lf\tCD=%8.5lf\tR²=%8.5lf", S[NB_VALUE], S[BIAS], S[MAE], S[RMSE], S[COEF_D], S[STAT_R²]);
+		callback.AddMessage(line);
+
+		/*}
 		else
 		{
 			callback.AddMessage("No optimum find yet...");
-		}
+		}*/
 
 
 		line.clear();
@@ -627,7 +623,7 @@ namespace WBSF
 		line.clear();
 
 
-		double eps = fabs(m_computation.m_opt.m_F - m_computation.m_.m_F);
+		/*double eps = fabs(m_computation.m_opt.m_F - m_computation.m_.m_F);
 		line = "Eps = [" + ToString(eps, -1) + "]{";
 
 		for (int i = 0; i < m_computation.m_FSTAR.size(); i++)
@@ -649,8 +645,8 @@ namespace WBSF
 
 		line += "}";
 
-		
-		callback.AddMessage(line);
+
+		callback.AddMessage(line);*/
 		line = "P Eps = " + ToString(Pstat[HIGHEST], 5);
 
 		callback.AddMessage("***********************************");
@@ -661,7 +657,101 @@ namespace WBSF
 		for (size_t i = 0; i < m_computation.m_P.m_Xstat.size(); i++)
 			m_computation.m_P.m_Xstat[i].Reset();
 	}
+	//void CInsectParameterization::WriteInfoEx(size_t loop, string variable, const CComputationVariableVector& computation, bool b_show_Header, bool b_show_stats, CCallback& callback)
+	//{
+	//	if (!variable.empty())
+	//	{
+	//		callback.AddMessage(variable);
+	//	}
 
+	//	CStatisticEx Pstat;
+	//	for (size_t i = 0; i < computation.m_P.m_Xstat.size(); i++)
+	//		Pstat += computation.m_P.m_Xstat[i][RANGE] / computation.m_P.m_Xstat[i][MEAN];
+
+	//	string line;
+	//	double F = m_SA_ctrl.AdjustFValue(computation.m_opt.m_F);
+
+
+	//	if (F > -FLT_MAX)
+	//	{
+	//		if (b_show_Header)
+	//		{
+	//			line = FormatA("loop=%03d\tT=%12.8f\tF=%8.5lf", loop, computation.m_T, F);
+
+	//			//add Fstart
+	//			string Fstar = "\tF*=[";
+	//			if (computation.m_NFCNEV > 1)
+	//				Fstar += FormatA("%8.5lf", fabs(computation.m_.m_F - computation.m_opt.m_F));
+	//			else
+	//				Fstar += "NA";
+
+	//			for (size_t i = 0; i < computation.m_FSTAR.size(); i++)
+	//			{
+	//				Fstar += ",";
+
+	//				if (computation.m_FSTAR[i] > -FLT_MAX && computation.m_FSTAR[i] < FLT_MAX)
+	//				{
+	//					double Fs = fabs(computation.m_.m_F - computation.m_FSTAR[i]);
+	//					Fstar += FormatA("%8.5lf", Fs);
+	//				}
+	//				else
+	//					Fstar += "NA";
+	//			}
+
+	//			Fstar += "]\n";
+	//			line += Fstar;
+	//		}
+
+	//		if (b_show_stats)
+	//		{
+	//			const CCComputationSet& opt = computation.m_opt;
+	//			const CStatisticXY& S = opt.m_S;
+	//			//				double adjustR2 = GetAdjusteR2(S[STAT_R²], S[NB_VALUE], opt.m_X.size());
+
+	//			bool bLogLikelyhoude = m_SA_ctrl.m_statisticType == LIKELIHOOD;
+	//			if (bLogLikelyhoude)
+	//				line += FormatA("NbVal=%d\tAICc=%8.5lf\tmaxLL=%8.5lf", opt.m_n, opt.m_AICC, opt.m_MLL);
+	//			else
+	//				line += FormatA("NbVal=%6.0lf\tBias=%8.5lf\tMAE=%8.5lf\tRMSE=%8.5lf\tCD=%8.5lf\tR²=%8.5lf", S[NB_VALUE], S[BIAS], S[MAE], S[RMSE], S[COEF_D], S[STAT_R²]);
+	//		}
+
+	//		callback.AddMessage(line);
+	//		line.clear();
+	//	}
+	//	else
+	//	{
+	//		callback.AddMessage("No optimum find yet...");
+	//	}
+
+
+	//	bool bShowRange = !computation.m_P.m_Xstat.empty() && computation.m_P.m_Xstat[0][NB_VALUE] > 0;
+
+	//	for (size_t i = 0; i < computation.size(); i++)
+	//	{
+	//		if (computation[i].m_b_use_it)
+	//		{
+	//			string name = computation[i].m_name; Trim(name);
+	//			string tmp;
+
+	//			if (bShowRange)
+	//			{
+	//				tmp = FormatA("% -20.20s\t=%10.5lf {%10.5lf,%10.5lf}\tVM={%10.5lf,%10.5lf}\n", name.c_str(), computation.m_opt.m_X[i], computation.m_P.m_Xstat[i][LOWEST], computation.m_P.m_Xstat[i][HIGHEST], computation[i].m_VMstat[LOWEST], computation[i].m_VMstat[HIGHEST]);
+	//			}
+	//			else
+	//			{
+	//				tmp = FormatA("% -20.20s\t=%10.5lf  ", name.c_str(), computation.m_opt.m_X[i]);
+	//			}
+
+	//			line += tmp;
+	//		}
+	//		//j++;
+	//	}
+
+	//	if (!line.empty())
+	//		callback.AddMessage(line);
+
+
+	//}
 	//devrais faire partie de la class CModel
 	ERMsg CModelParameterization::LoadModelInput(const CFileManager& fileManager, const CModel& model, const string& name, CModelInput& modelInput)const
 	{
@@ -689,7 +779,7 @@ namespace WBSF
 	ERMsg CModelParameterization::SaveModelInput(const CFileManager& fileManager, const CModel& model, const string& name, CModelInput& modelInput)const
 	{
 		ERMsg msg;
-		
+
 		msg = fileManager.ModelInput(model.GetExtension()).Set(name, modelInput);
 
 		return msg;
@@ -734,25 +824,6 @@ namespace WBSF
 
 	CRandomizeNumber::CRandomizeNumber(long IJ, long KL)
 	{
-		if (IJ < 0)
-			IJ = Rand(31328);
-
-		if (KL < 0)
-			KL = Rand(30081);
-
-
-		ASSERT(IJ >= 0 && IJ <= 31328);
-		ASSERT(KL >= 0 && KL <= 30081);
-
-		for (int i = 0; i < 97; i++)
-			m_U[97] = 0;
-
-		m_C = 0;
-		m_CD = 0;
-		m_CM = 0;
-		m_I97 = 0;
-		m_J97 = 0;
-
 		Rmarin(IJ, KL);
 	}
 
@@ -774,6 +845,23 @@ namespace WBSF
 		//     RANMAR()
 		// NOTE: The seed variables can have values between:    0 <= IJ <= 31328
 		//                                                      0 <= KL <= 30081
+
+		if (IJ < 0)
+			IJ = Rand(31328);
+
+		if (KL < 0)
+			KL = Rand(30081);
+
+		
+		for (int i = 0; i < 97; i++)
+			m_U[97] = 0;
+
+		m_C = 0;
+		m_CD = 0;
+		m_CM = 0;
+		m_I97 = 0;
+		m_J97 = 0;
+
 		_ASSERTE(IJ >= 0 && IJ <= 31328);
 		_ASSERTE(KL >= 0 && KL <= 30081);
 
@@ -788,12 +876,12 @@ namespace WBSF
 			double t = 0.5;
 			for (int jj = 0; jj < 24; jj++)
 			{
-				long m = mod(mod(i*j, 179)*k, 179);
+				long m = mod(mod(i * j, 179) * k, 179);
 				i = j;
 				j = k;
 				k = m;
 				l = mod(53 * l + 1, 169);
-				if (mod(l*m, 64) >= 32)
+				if (mod(l * m, 64) >= 32)
 				{
 					s = s + t;
 				}
@@ -865,7 +953,7 @@ namespace WBSF
 			int sizeofStat = sizeof(gSession.m_stats[locNo]);
 			outStream->Read(&(gSession.m_stats[locNo]), sizeof(gSession.m_stats[locNo]));
 
-				
+
 			gSession.m_nbTaskCompleted++;
 
 
@@ -918,7 +1006,7 @@ namespace WBSF
 
 				gSession.m_stats.resize(locations.size());
 				gSession.m_bValid.resize(locations.size());
-				
+
 				for (size_t l = 0; l < locations.size() && msg; l++)
 				{
 					CSimulationPoint simulationPoint;
@@ -999,7 +1087,7 @@ namespace WBSF
 			gSession.m_stats[i].clear();
 			gSession.m_bValid[i] = true;
 		}
-			
+
 
 
 #pragma omp parallel for num_threads(CTRL.m_nbMaxThreads) if(m_model.GetThreadSafe())
@@ -1323,7 +1411,6 @@ namespace WBSF
 	{
 		ERMsg msg;
 
-
 		// Initialize a random number generator engine
 		// Using std::random_device for a non-deterministic seed
 		std::random_device rd;
@@ -1331,237 +1418,218 @@ namespace WBSF
 
 
 		NB_GET_DATA = 0;
-		//for(int i=0; i<m_nbReplication&&msg; i++)
-		//replication are done in model
+
+		//Initialize computable parameter
+		if (msg)
+			msg = InitialiseComputationVariable(m_computation, callback);
+
+		if (!msg)
+			return msg;
+
+
+		m_ctrl.m_NT1 = ceil(m_ctrl.m_NT2 * m_parameters.size());
+
+
+		//  Initialize the random number generator RANMAR.
+		CRandomizeNumber random(m_ctrl.m_seed1, m_ctrl.m_seed2);
+
+		//feedback
+		OnStartSimulation(callback);
+
+		bool bQuit = false;
+
+		//  Start the main loop. Note that it terminates if :
+		//(i) the algorithm successfully optimizes the function 
+		//(ii) there are too many function evaluations (more than MAXEVL).
+		//int L = 0;
+		//do
+		size_t NL = m_ctrl.m_max_loop;//Loops
+
+		while (m_computation.m_loop < NL && !bQuit && msg)
 		{
+			size_t L = m_computation.m_loop;
+			size_t NT = ((L < m_ctrl.m_nbSkipLoop) ? 2 : m_ctrl.m_NT2) * m_parameters.size();
+			size_t NS = (L < m_ctrl.m_nbSkipLoop) ? 2 : m_ctrl.m_NS;
 
-			//Initialize computable parameter
-			if (msg)
-				msg = InitialiseComputationVariable(m_computation, callback);
-
-			if (!msg)
-				return msg;
-
-
-			m_ctrl.m_NT1 = ceil(m_ctrl.m_NT2 * m_parameters.size());
+			//callback.PushTask("Search optimum. Loop = " + ToString(L), NT * NS * m_parameters.size());
+			callback.PushTask("Search optimum for loop : " + to_string(L) + " (" + to_string(NT) + "iterations*" + to_string(NS) + "cycles*" + to_string(m_parameters.size()) + "params=" + to_string(NT * NS * m_parameters.size()) + ")", NT * NS * m_parameters.size());
 
 
-			//  Initialize the random number generator RANMAR.
-			CRandomizeNumber random(m_ctrl.m_seed1, m_ctrl.m_seed2);
-
-			//feedback
-			OnStartSimulation(callback);
-
-			bool bQuit = false;
-			//randomize order of the parameters to not always begin with the same parameter
-			vector < vector<size_t>> HH(m_ctrl.m_NT1 * m_ctrl.m_NS);
-
-			//  Start the main loop. Note that it terminates if :
-			//(i) the algorithm successfully optimizes the function 
-			//(ii) there are too many function evaluations (more than MAXEVL).
-			//int L = 0;
-			//do
-			int NL = (int)m_ctrl.m_max_loop;//Loops
-			for (int L = 0; L < NL && !bQuit && msg; L++)
+			//L++;
+			OnStartLoop(L, callback);
+			for (size_t M = 0; M < NT && msg; M++)
 			{
-				//L++;
-				OnStartLoop(L, callback);
+				OnStartIteration(L, M, callback);
+
+				//randomize order of the parameters to not always begin with the same parameter
 
 
+				vector<size_t> NACP;
+				NACP.insert(NACP.begin(), m_computation.m_.m_X.size(), 0);
 
-				callback.PushTask("Search optimum. Loop = " + ToString(L), m_ctrl.m_NT1*m_ctrl.m_NS*m_computation.m_.m_X.size());
-				//callback.SetNbStep(m_ctrl.NT()*m_ctrl.NS()*m_computation.m_X.size());
 
-				long NUP = 0;
-				long NREJ = 0;
-				long NNEW = 0;
-				long NDOWN = 0;
-				long LNOBDS = 0;
-
-				for (size_t j = 0; j < HH.size(); j++)
-					HH[j] = Shuffle(m_computation.m_.m_X.size(), g);
-
-				
-				int NT = L <= m_ctrl.m_nbSkipLoop ? 2: m_ctrl.m_NT1;
-				for (int M = 0; M < NT && msg; M++)
+				for (size_t J = 0; J < NS && msg; J++)
 				{
-					OnStartIteration(L, M, callback);
+					OnStartCycle(L, M, J, callback);
 
-					vector<int> NACP;
-					NACP.insert(NACP.begin(), m_computation.m_.m_X.size(), 0);
 
-					int NS = L <= m_ctrl.m_nbSkipLoop ? 2: m_ctrl.m_NS;
-					for (int J = 0; J < NS && msg; J++)
+					if ((m_feedbackType == LOOP && M == 0 && J == 0) ||
+						(m_feedbackType == ITERATION && J == 0) ||
+						(m_feedbackType == CYCLE))
+						callback.AddMessage("Loop = " + ToString(L) + ", Iteration = " + ToString(M + 1) + ", Cycle = " + ToString(J + 1));
+
+					vector<size_t> HH = Shuffle(m_computation.m_.m_X.size(), g);
+
+					for (size_t h = 0; h < NACP.size() && msg; h++)
 					{
-						OnStartCycle(L, M, J, callback);
+						size_t H = HH[h];
+
+						//m_computation.m_P.m_X.resize(m_computation.m_.m_X.size());
+
+						//size_t x = 0;
+						//do
+						//{
+						//	x++;
+						//	//  Generate XP, the trial value of X. Note use of VM to choose XP.
+						//	for (int I = 0; I < m_computation.m_.m_X.size(); I++)
+						//	{
+						//		if (I == H)
+						//			m_computation.m_P.m_X[I] = m_computation.m_.m_X[I] + (random.Ranmar() * 2.0 - 1.0) * m_computation[I].m_VM;
+						//		else 
+						//			m_computation.m_P.m_X[I] = m_computation.m_.m_X[I];
 
 
-						if ((m_feedbackType == LOOP && M == 0 && J == 0) ||
-							(m_feedbackType == ITERATION && J == 0) ||
-							(m_feedbackType == CYCLE))
-							callback.AddMessage("Loop = " + ToString(L) + ", Iteration = " + ToString(M + 1) + ", Cycle = " + ToString(J + 1));
+						//		//  If XP is out of bounds, select a point in bounds for the trial.
+						//		if (m_computation[I].m_bounds.IsOutOfBound(m_computation.m_P.m_X[I]))
+						//		{
+						//			m_computation.m_P.m_X[I] = m_computation[I].m_bounds.GetLowerBound() + m_computation[I].m_bounds.GetExtent() * random.Ranmar();
+
+						//			//LNOBDS++;
+						//			//m_computation.m_NOBDS++;
+						//		}
+						//	}
+
+						//	//  Evaluate the function with the trial point XP and return as FP.
+						//	try
+						//	{
+						//		msg += GetFValue(m_computation.m_P.m_X, m_computation.m_P.m_F, m_computation.m_P.m_S, callback);
+						//	}
+						//	catch (...)
+						//	{
+						//		assert(false);//hummm
+						//	}
+
+						//} while (x < 10 && m_computation.m_P.m_S[NB_VALUE] == 0/*< size_t (ceil(4.0*m_computation.m_initial_nb_values/5.0))*/);//if no stat or too much elimination of observation (bad parameters), find new parameters
+
+						m_computation.m_P.m_X = m_computation.m_.m_X;
+						m_computation.m_P.m_S.Reset();
+						m_computation.m_P.m_F = m_ctrl.GetVMiss();
 
 
-						for (int h = 0; h < NACP.size() && msg; h++)
+
+						bool bValid = false;
+						//do
+						while (!bValid && msg)
 						{
-							int H = int(HH[M * NS + J][h]);
-							//  If too many function evaluations occur, terminate the algorithm.
-							//if (m_computation.m_NFCNEV >= m_ctrl.m_MAXEVL)
-							//{
-							//	OnEndSimulation(callback);
-							//	msg.ajoute("Number of function evaluations (NFCNEV) is greater than the maximum number (MAXEVL).");
-							//	return msg;
-							//}
+							m_computation.m_P.m_X[H] = m_computation.m_.m_X[H] + (random.Ranmar() * 2.0 - 1.0) * m_computation[H].m_VM;
+							//  If XP is out of bounds, select a point in bounds for the trial.
+							if (m_computation[H].m_bounds.IsOutOfBound(m_computation.m_P.m_X[H]))
+								m_computation.m_P.m_X[H] = m_computation[H].m_bounds.GetLowerBound() + m_computation[H].m_bounds.GetExtent() * random.Ranmar();
 
-							m_computation.m_P.m_X.resize(m_computation.m_.m_X.size());
-
-							size_t x = 0;
-							do
-							{
-								x++;
-								//  Generate XP, the trial value of X. Note use of VM to choose XP.
-								for (int I = 0; I < m_computation.m_.m_X.size(); I++)
-								{
-									if (I == H)
-										m_computation.m_P.m_X[I] = m_computation.m_.m_X[I] + (random.Ranmar()*2.0 - 1.0) * m_computation[I].m_VM;
-									else m_computation.m_P.m_X[I] = m_computation.m_.m_X[I];
-
-
-									//  If XP is out of bounds, select a point in bounds for the trial.
-									if (m_computation[I].m_bounds.IsOutOfBound(m_computation.m_P.m_X[I]))
-									{
-										m_computation.m_P.m_X[I] = m_computation[I].m_bounds.GetLowerBound() + m_computation[I].m_bounds.GetExtent()*random.Ranmar();
-
-										LNOBDS++;
-										//m_computation.m_NOBDS++;
-									}
-								}
-
-								//  Evaluate the function with the trial point XP and return as FP.
-								try
-								{
-									msg += GetFValue(m_computation.m_P.m_X, m_computation.m_P.m_F, m_computation.m_P.m_S, callback);
-								}
-								catch (...)
-								{
-									assert(false);//hummm
-								}
-
-							} while (x<10 && m_computation.m_P.m_S[NB_VALUE] == 0/*< size_t (ceil(4.0*m_computation.m_initial_nb_values/5.0))*/ );//if no stat or too much elimination of observation (bad parameters), find new parameters
-
-							//add X value to extreme XP statistic
-							for (int i = 0; i < m_computation.m_P.m_X.size() && i < (int)m_computation.m_P.m_Xstat.size(); i++)
-								m_computation.m_P.m_Xstat[i] += m_computation.m_P.m_X[i];
-
-							for (size_t i = 0; i < m_computation.size(); i++)
-								m_computation[i].m_VMstat += m_computation[i].m_VM;
-
-							
-
-							//  Accept the new point if the function value increases.
-							if (m_computation.m_P.m_F != m_ctrl.GetVMiss())
-							{
-								if (m_computation.m_P.m_F >= m_computation.m_.m_F)
-								{
-									m_computation.m_ = m_computation.m_P;
-									//m_computation.m_.m_X = m_computation.m_P.m_X;
-									//m_computation.m_.m_F = m_computation.m_P.m_F;
-									//m_computation.m_.m_S = m_computation.m_P.m_S;
-									//m_computation.m_NACC++;
-									NACP[H]++;
-									NUP++;
-
-									//  If greater than any other point, record as new optimum.
-									if (m_computation.m_P.m_F > m_computation.m_opt.m_F)
-									{
-										m_computation.m_opt = m_computation.m_P;
-										//m_computation.m_opt.m_X = m_computation.m_P.m_X;
-										//m_computation.m_opt.m_F = m_computation.m_P.m_F;
-										//m_computation.m_opt.m_S = m_computation.m_P.m_S;
-										NNEW++;
-									}
-								}
-								//  If the point is lower, use the Metropolis criteria to decide on
-								//  acceptance or rejection.
-								else
-								{
-									double P = Exprep((m_computation.m_P.m_F - m_computation.m_.m_F) / m_computation.m_T);
-									double PP = random.Ranmar();
-									if (PP < P)
-									{
-										m_computation.m_ = m_computation.m_P;
-										//m_computation.m_.m_X = m_computation.m_P.m_X;
-										//m_computation.m_.m_F = m_computation.m_P.m_F;
-										//m_computation.m_.m_S = m_computation.m_P.m_S;
-										//m_computation.m_NACC++;
-										NACP[H]++;
-										NDOWN++;
-									}
-									else
-									{
-										NREJ = NREJ + 1;
-									}
-								} //if
-							}
-							else
-							{
-								NREJ = NREJ + 1;
-								//Eliminate this evaluation??
-								//H--;
-							}
+							msg += GetFValue(m_computation.m_P.m_X, m_computation.m_P.m_F, m_computation.m_P.m_S, callback);
+							if (msg)
+								bValid = m_computation.m_P.m_S[NB_VALUE] > 0;
 
 							m_computation.m_NFCNEV++;
+						}
+
+						//add X value to extreme XP statistic
+						for (int i = 0; i < m_computation.m_P.m_X.size() && i < (int)m_computation.m_P.m_Xstat.size(); i++)
+							m_computation.m_P.m_Xstat[i] += m_computation.m_P.m_X[i];
+
+						for (size_t i = 0; i < m_computation.size(); i++)
+							m_computation[i].m_VMstat += m_computation[i].m_VM;
 
 
-							if (msg)
-								msg += callback.StepIt();
-						} //H
 
-						OnEndCycle(L, M, J, callback);
-					} //J
+						//  Accept the new point if the function value increases.
+						if (m_computation.m_P.m_F != m_ctrl.GetVMiss())
+						{
+							if (m_computation.m_P.m_F >= m_computation.m_.m_F)
+							{
+								m_computation.m_ = m_computation.m_P;
+								NACP[H]++;
 
-					//  Adjust VM so that approximately half of all evaluations are accepted.
-					ASSERT(m_computation.size() == NACP.size());
-					for (int I = 0; I < m_computation.size(); I++)
+								//  If greater than any other point, record as new optimum.
+								if (m_computation.m_P.m_F > m_computation.m_opt.m_F)
+									m_computation.m_opt = m_computation.m_P;
+							}
+							//  If the point is lower, use the Metropolis criteria to decide on
+							//  acceptance or rejection.
+							else
+							{
+								double P = Exprep((m_computation.m_P.m_F - m_computation.m_.m_F) / m_computation.m_T);
+								double PP = random.Ranmar();
+								if (PP < P)
+								{
+									m_computation.m_ = m_computation.m_P;
+									NACP[H]++;
+								}
+							} //if
+						}
+
+
+
+
+						if (msg)
+							msg += callback.StepIt();
+					} //H
+
+					OnEndCycle(L, M, J, callback);
+				} //J
+
+				//  Adjust VM so that approximately half of all evaluations are accepted.
+				ASSERT(m_computation.size() == NACP.size());
+				for (int I = 0; I < m_computation.size(); I++)
+				{
+					double RATIO = double(NACP[I]) / double(NS);
+					if (RATIO > 0.6)
 					{
-						double RATIO = double(NACP[I]) / double(NS);
-						if (RATIO > 0.6)
-						{
-							m_computation[I].m_VM = m_computation[I].m_VM * (1. + m_computation[I].m_C * (RATIO - .6) / .4);
-						}
-						else if (RATIO < 0.4)
-						{
-							m_computation[I].m_VM = m_computation[I].m_VM / (1. + m_computation[I].m_C * ((.4 - RATIO) / .4));
-						}
+						m_computation[I].m_VM = m_computation[I].m_VM * (1. + m_computation[I].m_C * (RATIO - .6) / .4);
+					}
+					else if (RATIO < 0.4)
+					{
+						m_computation[I].m_VM = m_computation[I].m_VM / (1. + m_computation[I].m_C * ((.4 - RATIO) / .4));
+					}
 
-						if (m_computation[I].m_VM > m_computation[I].m_bounds.GetExtent())
-						{
-							m_computation[I].m_VM = m_computation[I].m_bounds.GetExtent();
-						}
+					if (m_computation[I].m_VM > m_computation[I].m_bounds.GetExtent())
+					{
+						m_computation[I].m_VM = m_computation[I].m_bounds.GetExtent();
+					}
 
-					}//all VM
+				}//all VM
 
-					OnEndIteration(L, M, callback);
-				}//M
+				OnEndIteration(L, M, callback);
+			}//M
 
-				OnEndLoop(L, callback);
-				//  Loop again.
+			OnEndLoop(L, callback);
+			//  Loop again.
 
-				//  If termination criteria is not met, prepare for another loop.
-				bQuit = m_computation.PrepareForAnotherLoop(m_ctrl, L);
+			//  If termination criteria is not met, prepare for another loop.
+			bQuit = m_computation.PrepareForAnotherLoop(m_ctrl);
 
-				callback.PopTask();
-			}// while (!bQuit&&msg);
+			callback.PopTask();
+		}// for all Loops
 
 
-			OnEndSimulation(callback);
+		OnEndSimulation(callback);
 
-			if (!msg && bQuit == false )
-			{
-				msg.ajoute("Number of loop is greater than the maximum number of loop (max_loop).");
-			}
-
+		if (m_computation.m_loop >= m_ctrl.m_max_loop)
+		{
+			msg.ajoute("Number of loop is greater than the maximum number of loop (max_loop).");
 		}
+
+
 
 		return msg;
 	}

@@ -67,6 +67,8 @@ namespace WBSF
 		
 		DDX_Control(pDX, IDC_FIT_SA_PRESET, m_SACtrl);
 		DDX_Control(pDX, IDC_FIT_METHOD, m_methodCtrl);
+		DDX_Control(pDX, IDC_FIT_CUMULATIVE_TYPE, m_cumulativeTypeCtrl);
+		
 
 		DDX_Control(pDX, IDC_FIT_LIMIT_TB, m_ConstrainTloCtrl);
 		DDX_Control(pDX, IDC_FIT_LIMIT_TLO_FROM, m_TloCtrl[0]);
@@ -76,6 +78,8 @@ namespace WBSF
 		DDX_Control(pDX, IDC_FIT_LIMIT_THI_FROM, m_ThiCtrl[0]);
 		DDX_Control(pDX, IDC_FIT_LIMIT_THI_TO, m_ThiCtrl[1]);
 		DDX_Control(pDX, IDC_FIT_ADULT_NAME, m_AdultNameCtrl);
+		DDX_Control(pDX, IDC_FIT_STAGE_TABLE_N, m_StageTableNCtrl);
+		
 
 		DDX_Control(pDX, IDC_FIT_FIXE_F0, m_fixeF0Ctrl);
 		DDX_Control(pDX, IDC_FIT_F0_FROM, m_F0Ctrl);
@@ -111,6 +115,7 @@ namespace WBSF
 	
 			m_sa.m_SA_preset = m_SACtrl.GetCurSel();
 			m_sa.m_optim_method = m_methodCtrl.GetCurSel();
+			m_sa.m_cumulative_type = (TCumulative)m_cumulativeTypeCtrl.GetCurSel();
 			
 
 			m_sa.m_bFixeF0 = m_fixeF0Ctrl.GetCheck();
@@ -124,6 +129,8 @@ namespace WBSF
 			m_sa.m_Thi[0] = ToDouble(m_ThiCtrl[0].GetString());
 			m_sa.m_Thi[1] = ToDouble(m_ThiCtrl[1].GetString());
 			m_sa.m_adult_name = m_AdultNameCtrl.GetString();
+			m_sa.m_stage_table_N = ToInt(m_StageTableNCtrl.GetString());
+			
 
 
 
@@ -191,6 +198,8 @@ namespace WBSF
 
 			m_SACtrl.SetCurSel((int)m_sa.m_SA_preset);
 			m_methodCtrl.SetCurSel((int)m_sa.m_optim_method);
+			m_cumulativeTypeCtrl.SetCurSel((int)m_sa.m_cumulative_type);
+			
 
 			m_fixeF0Ctrl.SetCheck(m_sa.m_bFixeF0);
 			m_limitMaxRateCtrl.SetCheck(m_sa.m_bLimitMaxRate);
@@ -205,6 +214,7 @@ namespace WBSF
 			m_ThiCtrl[0].SetString(ToString(m_sa.m_Thi[0]));
 			m_ThiCtrl[1].SetString(ToString(m_sa.m_Thi[1]));
 			m_AdultNameCtrl.SetString(m_sa.m_adult_name);
+			m_StageTableNCtrl.SetString(ToString(m_sa.m_stage_table_N));
 
 			m_F0Ctrl.SetString(ToString(m_sa.m_F0));
 			m_LimitMaxRatePCtrl.SetString(ToString(m_sa.m_LimitMaxRateP));
@@ -289,6 +299,7 @@ namespace WBSF
 		m_ThiCtrl[0].EnableWindow((bDev || bOvip || bStageTable) && m_ConstrainThiCtrl.GetCheck());
 		m_ThiCtrl[1].EnableWindow((bDev || bOvip || bStageTable) && m_ConstrainThiCtrl.GetCheck());
 		m_AdultNameCtrl.EnableWindow(bDev || bOvip || bStageTable);
+		m_StageTableNCtrl.EnableWindow(bStageTable);
 
 
 		m_F0Ctrl.EnableWindow(bOvip && m_fixeF0Ctrl.GetCheck());
@@ -349,5 +360,6 @@ void WBSF::CInsectParameterizationDlg::OnEditEqOptions()
 	}
 
 }
+
 
 
