@@ -291,7 +291,7 @@ namespace WBSF
 						if (obs_y > -999)
 						{
 							//for (size_t ii = 0; ii < m_SAResult[i].m_obs[O_N]; ii++)
-								stat.Add(obs_y, sim_y);
+								stat.Add(sim_y, obs_y);
 
 
 							if (obs_y >= 5 && obs_y<= 95)
@@ -305,7 +305,7 @@ namespace WBSF
 									sim_x = Round(100 * (sim_x - m_DOY[G][LOWEST]) / m_DOY[G][RANGE], 4);
 									
 									//for (size_t ii = 0; ii < m_SAResult[i].m_obs[O_N]; ii++)
-										stat.Add(obs_x, sim_x);
+										stat.Add(sim_x, obs_x);
 								}
 								else
 								{

@@ -521,7 +521,7 @@ namespace WBSF
 
 									if (obs_y > -999)
 									{
-										stat.Add(obs_y, sim_y);
+										stat.Add(sim_y, obs_y);
 
 										double obs_x = m_SAResult[i].m_ref.GetJDay();
 										double sim_x = GetSimX(STAT_STAGE[j], m_SAResult[i].m_ref, obs_y, output);
@@ -530,7 +530,7 @@ namespace WBSF
 										{
 											obs_x = Round(100 * (obs_x - m_nb_days[j][LOWEST]) / m_nb_days[j][RANGE], ROUND_VAL);
 											sim_x = Round(100 * (sim_x - m_nb_days[j][LOWEST]) / m_nb_days[j][RANGE], ROUND_VAL);
-											stat.Add(obs_x, sim_x);
+											stat.Add(sim_x, obs_x);
 										}
 									}
 								}
