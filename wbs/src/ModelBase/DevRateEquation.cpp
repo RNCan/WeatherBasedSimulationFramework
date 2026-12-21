@@ -829,6 +829,19 @@ namespace WBSF
 		return p;
 	}
 
+	std::vector<double> CDevRateEquation::GetDefaultParameters(TDevRateEquation model)
+	{
+		std::vector<double> p;
+
+		StringVector tmp(CDevRateEquation::EQUATION[model][EQ_PARAM], "=[,]|");
+		ASSERT(tmp.size() % 4 == 0);
+		for (size_t i = 0; i < tmp.size() / 4; i++)
+		{
+			p.push_back(stod(tmp[i * 4 + 1]));
+		}
+
+		return p;
+	}
 
 	double CDevRateEquation::GetRelativeDevlopmentRate(const CRandomGenerator& randomGenerator, double sigma, double p_min, double p_max)
 	{

@@ -45,7 +45,7 @@ namespace WBSF
 		static CSAParameterVector GetParameters(TDevRateEquation model, const std::vector<double>& P);
 		static bool IsParamValid(CDevRateEquation::TDevRateEquation model, const std::vector<double>& P);
 		static ERMsg GetParamfromString(std::string eq_name, std::string str_param, std::vector<double>& P);
-
+		static std::vector<double> GetDefaultParameters(TDevRateEquation model);
 
 		static double GetRelativeDevlopmentRate(const CRandomGenerator& randomGenerator, double sigma, double p_min=0.001, double p_max=0.999);
 	protected:
@@ -60,7 +60,7 @@ namespace WBSF
 		using std::bitset<CDevRateEquation::NB_EQUATIONS>::operator=;
 
 		bool operator==(const CDevRateEqSelected& in)const { return std::bitset<CDevRateEquation::NB_EQUATIONS>::operator==(in); }
-		bool operator!=(const CDevRateEqSelected& in)const { return std::bitset<CDevRateEquation::NB_EQUATIONS>::operator!=(in); }
+		bool operator!=(const CDevRateEqSelected& in)const { return !(*this == in); } // Works in both C++17 and C++20;
 
 		std::string GetSelection()const { return std::bitset<CDevRateEquation::NB_EQUATIONS>::to_string(); }
 		void SetSelection(const std::string& in) { std::bitset<CDevRateEquation::NB_EQUATIONS>::operator = (std::bitset<CDevRateEquation::NB_EQUATIONS>(in)); }
