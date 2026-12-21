@@ -21,8 +21,7 @@ namespace WBSF
 {
 
 	static const size_t NB_GENERATIONS_MAX = 6;
-
-	static const CDegreeDays::TDailyMethod DD_METHOD = CDegreeDays::ALLEN_WAVE;
+	static const size_t FIRST_OUTPUT_STAGE = PUPA;
 	enum { O_EGG, O_LARVA, O_PREPUPA, O_PUPA, O_ADULT, O_DEAD_ADULT, O_BROOD, O_DEAD_ATTRITION, NB_OUTPUT_ONE_G, O_IN_DIAPAUSE = (NB_OUTPUT_ONE_G * NB_GENERATIONS_MAX - O_PUPA), O_D_DAY_LENGTH, NB_DAILY_OUTPUTS };
 
 
@@ -35,18 +34,16 @@ namespace WBSF
 		//NB_INPUT_PARAMETER is used to determine if the dll
 		//uses the same number of parameters than the model interface
 		NB_INPUT_PARAMETER = -1;
-		VERSION = "1.1.0 (2026)";
+		VERSION = "1.1.1 (2026)";
 
-		
+
 		m_bCumul = false;
 		m_bApplyAttrition = true;
 		m_generationSurvival = 0.4;
+		m_region = R_AMERIQUE;
 		//Set parameters to equation
-		for (size_t p = 0; p < m_EWD.size(); p++)
-			m_EWD[p] = CAprocerosLeucopodaEquations::EWD[p];
-
-		for (size_t p = 0; p < m_EAS.size(); p++)
-			m_EAS[p] = CAprocerosLeucopodaEquations::EAS[p];
+		m_EOD = CAprocerosLeucopodaEquations::EOD;
+		m_EAS = CAprocerosLeucopodaEquations::EAS;
 	}
 
 	CAprocerosLeucopodaModel::~CAprocerosLeucopodaModel()
@@ -59,28 +56,28 @@ namespace WBSF
 	{
 		ERMsg msg;
 
-		size_t c = 0; 
+		size_t c = 0;
 
 		m_bCumul = parameters[c++].GetBool();
 		m_bApplyAttrition = parameters[c++].GetBool();
 		m_generationSurvival = parameters[c++].GetReal();
+		m_region = parameters[c++].GetInt();
 
-
-		if (parameters.size() == m_EWD.size() + m_EAS.size()+3)
+		if (parameters.size() == m_EOD.size() + m_EAS.front().size() + 4)
 		{
 			//entering winter diapause  parameters
-			for (size_t p = 0; p < m_EWD.size(); p++)
+			for (size_t p = 0; p < m_EOD.size(); p++)
 			{
-				m_EWD[p] = parameters[c++].GetFloat();
+				m_EOD[p] = parameters[c++].GetFloat();
 			}
 
 			//Emerging Adult from Soil (spring) parameters
-			for (size_t p = 0; p < m_EAS.size(); p++)
+			for (size_t p = 0; p < m_EAS.front().size(); p++)
 			{
-				m_EAS[p] = parameters[c++].GetFloat();
+				m_EAS[m_region][p] = parameters[c++].GetFloat();
 			}
 		}
-		
+
 
 		return msg;
 	}
@@ -122,7 +119,7 @@ namespace WBSF
 				CStatistic diapause;
 				for (size_t g = 0, ss = 0; g < maxG; g++)
 				{
-					size_t s_i = (g==0)?PUPA:EGG;
+					size_t s_i = (g == 0) ? FIRST_OUTPUT_STAGE : EGG;
 					for (size_t s = s_i; s < NB_OUTPUT_ONE_G; s++, ss++)
 					{
 						m_output[TRef][ss] = outputs[g][TRef][s];
@@ -130,7 +127,7 @@ namespace WBSF
 					}
 				}
 
-				
+
 				m_output[TRef][O_IN_DIAPAUSE] = diapause[SUM];
 				m_output[TRef][O_D_DAY_LENGTH] = weather.GetDayLength(TRef) / 3600.;
 			}
@@ -139,10 +136,10 @@ namespace WBSF
 			{
 				for (size_t g = 0, ss = 0; g < maxG; g++)
 				{
-					size_t s_i = (g == 0) ? PUPA : EGG;
+					size_t s_i = (g == 0) ? FIRST_OUTPUT_STAGE : EGG;
 					for (size_t s = s_i; s < NB_OUTPUT_ONE_G; s++, ss++)
 					{
-						if (ss>0 && (s != O_DEAD_ADULT || s != O_BROOD || s != O_DEAD_ATTRITION))
+						if (ss > 0 && (s != O_DEAD_ADULT || s != O_BROOD || s != O_DEAD_ATTRITION))
 						{
 							CStatistic stat_g1 = m_output.GetStat(ss, p);
 							if (stat_g1.IsInit() && stat_g1[SUM] > 0)
@@ -170,19 +167,15 @@ namespace WBSF
 		stand.m_bApplyAttrition = m_bApplyAttrition;
 		stand.m_generationSurvival = m_generationSurvival;
 
-		
+
 		//Set parameters to equation
+		stand.m_equations.m_region = m_region;
+		stand.m_equations.m_EOD = m_EOD;
+		stand.m_equations.m_EAS = m_EAS;
 
-		ASSERT(stand.m_equations.m_EWD.size() == m_EWD.size());
-		for (size_t p = 0; p < m_EWD.size(); p++)
-			stand.m_equations.m_EWD[p] = m_EWD[p];
+		stand.m_equations.InitEOD_NCDD(weather[year]);
+		stand.m_equations.ComputeSoilTemperature( weather[year]);
 
-		ASSERT(stand.m_equations.m_EAS.size() == m_EAS.size());
-		for (size_t p = 0; p < m_EAS.size(); p++)
-			stand.m_equations.m_EAS[p] = m_EAS[p];
-
-		stand.m_equations.InitAdultEmergenceCDD(weather[year]);
-		//stand.init(year, weather);
 
 		//Create host
 		CTZZHostPtr pHost(new CTZZHost(&stand));
@@ -190,14 +183,14 @@ namespace WBSF
 		pHost->m_nbMinObjects = 10;
 		pHost->m_nbMaxObjects = 1000;
 
-
-		pHost->Initialize<CAprocerosLeucopoda>(CInitialPopulation(CTRef(year, JANUARY, DAY_01), 0, 400, 100, TZZ::PUPA, WBSF::FEMALE, true, 0));
+		//InCalibration() ? 100 : 
+		pHost->Initialize<CAprocerosLeucopoda>(CInitialPopulation(CTRef(year, JANUARY, DAY_01), 0, 400, 100, TZZ::PREPUPA, WBSF::FEMALE, true, 0));
 
 		//add host to stand			
 		stand.m_host.push_front(pHost);
 
 		CTPeriod p = weather[year].GetEntireTPeriod(CTM(CTM::DAILY));
-		
+
 
 
 		for (CTRef d = p.Begin(); d <= p.End(); d++)
@@ -219,37 +212,20 @@ namespace WBSF
 
 	}
 
-	void CAprocerosLeucopodaModel::GetCDD(const CWeatherYears& weather, CModelStatVector& CDD)
-	{
-		CDegreeDays DDmodel(DD_METHOD, m_EAS[Τᴴ¹], m_EAS[Τᴴ²]);
-		CModelStatVector DD;
-		DDmodel.Execute(weather, DD);
-
-
-		CDD.Init(DD.GetTPeriod(), 1, -999);
-
-		for (size_t y = 0; y < weather.GetNbYears(); y++)
-		{
-			CTPeriod p = weather[y].GetEntireTPeriod();
-			CDD[p.Begin()][0] = DD[p.Begin()][CDegreeDays::S_DD];
-
-			for (CTRef TRef = p.Begin() + 1; TRef <= p.End(); TRef++)
-				CDD[TRef][0] = CDD[TRef - 1][0] + DD[TRef][CDegreeDays::S_DD];
-		}
-
-	}
 
 	size_t GetStage(std::string name)
 	{
-		static const array<char*, NB_STAGES> STAGE_NAME = { {"EGG", "LARVA", "PREPUPA", "PUPA", "ADULT"} };
-		
+		static const array<char*, NB_STAGES> STAGE_NAME = { {"EGG", "LARVAE", "PREPUPAE", "PUPAE", "ADULTS"} };
+
 		auto it = find(STAGE_NAME.begin(), STAGE_NAME.end(), MakeUpper(name));
+		assert(it != STAGE_NAME.end());
+
 		return distance(STAGE_NAME.begin(), it);
 	}
 
 
 
-	enum TInput { I_KEYID, I_DATE, I_STAGE, I_GENERATION, I_N, I_CUMUL, NB_INPUTS };
+	enum TInput { I_SOURCE, I_SITE, I_DATE, I_STAGE, I_GENERATION, I_N, I_CUMUL, NB_INPUTS };
 	void CAprocerosLeucopodaModel::AddDailyResult(const StringVector& header, const StringVector& data)
 	{
 		ASSERT(data.size() == NB_INPUTS);
@@ -257,22 +233,32 @@ namespace WBSF
 		CSAResult obs;
 		obs.m_ref.FromFormatedString(data[I_DATE]);
 		obs.m_obs.resize(NB_INPUTS);
-		for (size_t i = 2; i < NB_INPUTS; i++)
+		for (size_t i = 3; i < NB_INPUTS; i++)
 		{
-			if (i == I_STAGE)
-				obs.m_obs[i] = GetStage(data[i]);
-			else
-				obs.m_obs[i] = stod(data[i]);
+			if (data[i] != "NA")
+			{
+				if (i == I_STAGE)
+					obs.m_obs[i] = GetStage(data[i]);
+				else
+					obs.m_obs[i] = stod(data[i]);
+			}
 		}
 
 		m_years.insert(obs.m_ref.GetYear());
 		m_SAResult.push_back(obs);
+
+		assert(obs.m_obs[I_GENERATION] >= 0 && obs.m_obs[I_GENERATION] < 10);
+		m_DOYstats[obs.m_obs[I_GENERATION]] += obs.m_ref.GetJDay();
 	}
 
 	bool CAprocerosLeucopodaModel::IsParamValid()const
 	{
 		bool bValid = true;
-		if (m_EAS[Τᴴ¹] > m_EAS[Τᴴ²])
+		if (m_EOD[Τᴴ¹] > m_EOD[Τᴴ²])
+			bValid = false;
+		else if (m_EOD[DOYb] > m_EOD[DOYe])
+			bValid = false;
+		else if (m_EOD[NCDDb] > m_EOD[NCDDe])
 			bValid = false;
 
 
@@ -285,14 +271,14 @@ namespace WBSF
 
 	size_t GetStageIndex(const std::vector<double>& obs)
 	{
-		return obs[I_GENERATION] * NB_OUTPUT_ONE_G + obs[I_STAGE] - PUPA;
+		return obs[I_GENERATION] * NB_OUTPUT_ONE_G + obs[I_STAGE] - FIRST_OUTPUT_STAGE;
 	}
 
 
 	bool CAprocerosLeucopodaModel::GetFValueDaily(CStatisticXY& stat)
 	{
-		
-		ASSERT(!m_SAResult.empty() );
+
+		ASSERT(!m_SAResult.empty());
 
 		if (!IsParamValid())
 			return false;
@@ -316,7 +302,7 @@ namespace WBSF
 				//remove these obs, no input weather
 				ASSERT(false);
 				m_SAResult.clear();
-				return true;
+				return true; 
 			}
 		}
 
@@ -326,12 +312,32 @@ namespace WBSF
 
 		for (size_t i = 0; i < m_SAResult.size(); i++)
 		{
-			size_t s = m_SAResult[i].m_obs[I_STAGE];
+			//size_t s = m_SAResult[i].m_obs[I_STAGE];
+			size_t column = GetStageIndex(m_SAResult[i].m_obs);
 
-			double obs = m_SAResult[i].m_obs[I_CUMUL];
-			double sim = m_output[m_SAResult[i].m_ref][GetStageIndex(m_SAResult[i].m_obs)];//Larva Generation 1
-			
-			stat.Add(obs, sim);
+			double obs_y = m_SAResult[i].m_obs[I_CUMUL];
+			double sim_y = m_output[m_SAResult[i].m_ref][column];
+
+			stat.Add(sim_y, obs_y);
+
+			size_t G = size_t(m_SAResult[i].m_obs[I_GENERATION]);
+
+			if (obs_y >= 5.0 && obs_y <= 95.0 && m_DOYstats[G][RANGE] > 0)
+			{
+
+				double obs_x = m_SAResult[i].m_ref.GetJDay();
+				double sim_x = m_output.GetSimDOY(column, m_SAResult[i].m_ref.GetYear(), obs_y, false);
+
+				assert(!isnan(sim_x) && isfinite(sim_x) && sim_x >= 0 && sim_x <= 365);
+
+				obs_x = Round(100 * (obs_x - m_DOYstats[G][LOWEST]) / m_DOYstats[G][RANGE], 4);
+				sim_x = Round(100 * (sim_x - m_DOYstats[G][LOWEST]) / m_DOYstats[G][RANGE], 4);
+
+
+
+				stat.Add(sim_x, obs_x);
+			}
+
 
 		}//for all results
 

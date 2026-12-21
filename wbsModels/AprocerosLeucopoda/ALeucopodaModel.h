@@ -23,13 +23,13 @@ namespace WBSF
 
 	protected:
 
-		std::array<double, TZZ::NB_EWD_PARAMS> m_EWD;//Entering winter diapause  parameters
-		std::array<double, TZZ::NB_EAS_PARAMS> m_EAS;//Emerging Adult from Soil (spring) parameters
+		std::array<double, TZZ::NB_EOD_PARAMS> m_EOD;//Entering winter diapause  parameters
+		std::array<std::array<double, TZZ::NB_EAS_PARAMS>, TZZ::NB_REGIONS> m_EAS;//Emerging Adult from Soil (spring) parameters
 
 		double m_generationSurvival;
 		bool m_bApplyAttrition;
-
-		void GetCDD(const CWeatherYears& weather, CModelStatVector& output);
+		size_t m_region;
+		
 		ERMsg ExecuteDaily(CWeatherStation& weather);
 		void ExecuteDaily(int year, const CWeatherYears& weather, std::vector<CModelStatVector>& output);
 
@@ -38,6 +38,7 @@ namespace WBSF
 
 		std::set<int> m_years;
 		CWeatherStation m_data_weather;
+		std::map<size_t, CStatistic> m_DOYstats;
 	};
 
 }

@@ -44,7 +44,8 @@ namespace WBSF
 		~CAprocerosLeucopoda(void);
 
 		virtual void OnNewDay(const CWeatherDay& weather)override;
-		void Live(const CWeatherDay& weather, size_t h, size_t dt);
+		//void Live(const CWeatherDay& weather, size_t h, size_t dt);
+		void Live(double T, size_t timeStep);
 		virtual void Live(const CWeatherDay& weather)override;
 		virtual void Brood(const CWeatherDay& weather)override;
 		virtual void Die(const CWeatherDay& weather)override;
@@ -72,7 +73,8 @@ namespace WBSF
 		//member
 		double m_RDR[TZZ::NB_STAGES]; //Individual's relative development rates for all stages
 		CTRef m_dropToGroundDate;
-		CTRef m_adult_emergence;
+		//CTRef m_adult_emergence;
+		CTRef m_end_of_diapause;
 		CTRef m_reachDate[TZZ::NB_STAGES+1];
 		bool m_bDiapause;
 

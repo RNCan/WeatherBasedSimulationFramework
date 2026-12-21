@@ -11,10 +11,16 @@
 // 2020-10-17   Rémi Saint-Amant    Creation
 //*****************************************************************************
 
-#include "ALeucopodaEquations.h"
-#include "ALeucopoda.h"
+
 #include <boost/math/distributions/weibull.hpp>
 #include <boost/math/distributions/logistic.hpp>
+
+
+#include "ALeucopodaEquations.h"
+#include "ALeucopoda.h"
+
+
+
 
 using namespace std;
 using namespace WBSF::HOURLY_DATA;
@@ -50,7 +56,7 @@ namespace WBSF
 	//*********************************************************************************
 	//CAprocerosLeucopoda class
 
-
+	
 	//*****************************************************************************
 	// Object creator
 	//
@@ -64,7 +70,16 @@ namespace WBSF
 		//reset creation date
 		int year = creationDate.GetYear();
 		
-		m_adult_emergence = GetEquations().GenerateAdultEmergingDate(); 
+		if (age == PREPUPA)
+		{
+			m_age = GetEquations().GetIntialAge();
+			m_end_of_diapause = GetEquations().GetEndOfDiapauase(year);
+
+			//double tempMinJanvier = GetStand()->GetModel()->m_weather[year][JANUARY].GetStat(H_TMIN)[MEAN];
+			//m_end_of_diapause = CTRef(year, JANUARY, DAY_01) + GetEquations().calculerFinDiapauseDOY(tempMinJanvier);
+		}
+
+
 		m_bDiapause = false;// age == PUPA;
 		m_dl_diapause = GetEquations().GetDayLengthDiapause();
 
@@ -91,13 +106,13 @@ namespace WBSF
 		{
 			CIndividual::operator=(in);
 
-			m_adult_emergence = in.m_adult_emergence;
+			
 			m_bDiapause = in.m_bDiapause;
 			m_dropToGroundDate = in.m_dropToGroundDate;
 			m_dl_diapause = in.m_dl_diapause;
 			m_bDeadByAttrition = in.m_bDeadByAttrition;
 
-			m_adult_emergence = GetEquations().GenerateAdultEmergingDate();
+			m_end_of_diapause = GetEquations().GenerateEOD();
 
 			for (size_t s = 0; s < NB_STAGES; s++)
 				m_RDR[s] = GetEquations().GetRelativeDevRate(s);
@@ -125,7 +140,7 @@ namespace WBSF
 	// Input:	weather: weather of the hour
 	//			timeStep: timeStep [h]
 	//*****************************************************************************
-	void CAprocerosLeucopoda::Live(const CWeatherDay& weatherD, size_t h, size_t timeStep)
+	void CAprocerosLeucopoda::Live(double T, size_t timeStep)
 	{
 		assert(IsAlive());
 		assert(m_status == HEALTHY);
@@ -141,7 +156,9 @@ namespace WBSF
 		size_t s = GetStage();
 
 		//double T = overheat.GetT(weatherD, h);
-		double T = weatherD[h][H_TAIR];
+		//double T = weatherD[h][H_TAIR];
+
+		
 		
 		//T = AdjustTLab(weather.GetWeatherStation()->m_name, s, weather.GetTRef(), T);
 
@@ -172,8 +189,8 @@ namespace WBSF
 
 		
 
-		if (!m_adult_emergence.IsInit() && m_age >= ADULT)
-			m_adult_emergence = weatherD.GetTRef().as(CTM::DAILY);
+		//if (!m_adult_emergence.IsInit() && m_age >= ADULT)
+			//m_adult_emergence = weatherD.GetTRef().as(CTM::DAILY);
 	}
 
 
@@ -189,7 +206,7 @@ namespace WBSF
 
 		ASSERT(IsCreated(weather.GetTRef()));
 
-		if (weather.GetTRef() < m_adult_emergence)
+		if (m_end_of_diapause.IsInit() && weather.GetTRef() < m_end_of_diapause)
 			return;
 		
 
@@ -197,7 +214,14 @@ namespace WBSF
 		for (size_t step = 0; step < nbSteps&&IsAlive() && m_age < DEAD_ADULT && !m_bDiapause; step++)
 		{
 			size_t h = step * GetTimeStep();
-			Live(weather, h, GetTimeStep());
+
+			double Tair = weather[h][H_TAIR];
+			Live(Tair, GetTimeStep());
+
+			//double Tsoil = GetEquations().m_Tsoil[weather[h].GetTRef()][0];
+			//bool bSoil = m_generation == 0 && GetStage() < ADULT;
+			//Live(bSoil? Tsoil : Tair, GetTimeStep());
+			//Live(weather, h, GetTimeStep());
 
 			if (GetStage() == PREPUPA && HasChangedStage() && weather.GetTRef().GetJDay() >= 171)//&& weather.GetTRef().GetJDay() >= 260
 			{

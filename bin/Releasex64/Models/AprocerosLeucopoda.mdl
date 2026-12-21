@@ -7,7 +7,7 @@
     <Behaviour>1</Behaviour>
     <Description/>
     <WindowRect>0 0 192 327</WindowRect>
-    <SimulatedCategory>TN T TX</SimulatedCategory>
+    <SimulatedCategory>TN T TX SD</SimulatedCategory>
     <TransferFileVersion>2</TransferFileVersion>
     <SSI/>
     <NbYearMin>1</NbYearMin>
@@ -49,6 +49,18 @@
             <MinValue>0</MinValue>
             <MaxValue>1</MaxValue>
             <TextValue/>
+        </InputVariable>
+        <InputVariable>
+            <Name>Region</Name>
+            <Caption>Region</Caption>
+            <Description/>
+            <Type>5</Type>
+            <Rect>75 10 95 230</Rect>
+            <SeparatorPos>100</SeparatorPos>
+            <DefaultValue>0</DefaultValue>
+            <MinValue>0</MinValue>
+            <MaxValue>1</MaxValue>
+            <TextValue>Amerique|Europe</TextValue>
         </InputVariable>
     </InputVariableArray>
     <OutputTypeMode>2 0</OutputTypeMode>
