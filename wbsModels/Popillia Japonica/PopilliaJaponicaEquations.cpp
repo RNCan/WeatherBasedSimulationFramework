@@ -221,13 +221,13 @@ namespace WBSF
 
 		static const array<CSurvivalEquation::TSurvivalEquation, NB_STAGES> S_EQ =
 		{
-			CSurvivalEquation::Unknown, //egg
-			CSurvivalEquation::Unknown, //L1
-			CSurvivalEquation::Unknown, //L2
-			CSurvivalEquation::Unknown, //L3
-			CSurvivalEquation::Unknown, //Pupa
-			CSurvivalEquation::Unknown,	// adult
-			CSurvivalEquation::Unknown,	// Dead
+			CSurvivalEquation::Constant, //egg
+			CSurvivalEquation::Constant, //L1
+			CSurvivalEquation::Constant, //L2
+			CSurvivalEquation::Constant, //L3
+			CSurvivalEquation::Constant, //Pupa
+			CSurvivalEquation::Constant,	// adult
+			CSurvivalEquation::Constant,	// Dead
 		};
 
 		static const array< vector<double>, NB_STAGES>  S_P =
@@ -252,7 +252,7 @@ namespace WBSF
 	{
 		//after Ebbenga(2022) thesis
 		//survive as bellow -2.77°C and super-cooling point at -7.39±0.912
-		return CModelDistribution::get_quantile(m_randomGenerator.Rand(0.01, 0.99), CModelDistribution::NORMALS, -7.39, 0.912);
+		return CModelDistribution::get_quantile(m_randomGenerator.Rand(0.01, 0.99), CModelDistribution::NORMAL, -7.39, 0.912);
 	}
 
 	//*****************************************************************************
